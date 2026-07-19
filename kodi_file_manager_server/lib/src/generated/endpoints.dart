@@ -316,6 +316,24 @@ class Endpoints extends _i1.EndpointDispatch {
           ) async =>
               (endpoints['nfo'] as _i5.NfoEndpoint).listTvShows(session),
         ),
+        'createBlankTvShow': _i1.MethodConnector(
+          name: 'createBlankTvShow',
+          params: {
+            'title': _i1.ParameterDescription(
+              name: 'title',
+              type: _i1.getType<String?>(),
+              nullable: true,
+            )
+          },
+          call: (
+            _i1.Session session,
+            Map<String, dynamic> params,
+          ) async =>
+              (endpoints['nfo'] as _i5.NfoEndpoint).createBlankTvShow(
+            session,
+            params['title'],
+          ),
+        ),
         'listEpisodes': _i1.MethodConnector(
           name: 'listEpisodes',
           params: {
@@ -332,6 +350,42 @@ class Endpoints extends _i1.EndpointDispatch {
               (endpoints['nfo'] as _i5.NfoEndpoint).listEpisodes(
             session,
             params['tvShowId'],
+          ),
+        ),
+        'createBlankEpisode': _i1.MethodConnector(
+          name: 'createBlankEpisode',
+          params: {
+            'tvShowId': _i1.ParameterDescription(
+              name: 'tvShowId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+            'title': _i1.ParameterDescription(
+              name: 'title',
+              type: _i1.getType<String?>(),
+              nullable: true,
+            ),
+            'season': _i1.ParameterDescription(
+              name: 'season',
+              type: _i1.getType<int?>(),
+              nullable: true,
+            ),
+            'episodeNumber': _i1.ParameterDescription(
+              name: 'episodeNumber',
+              type: _i1.getType<int?>(),
+              nullable: true,
+            ),
+          },
+          call: (
+            _i1.Session session,
+            Map<String, dynamic> params,
+          ) async =>
+              (endpoints['nfo'] as _i5.NfoEndpoint).createBlankEpisode(
+            session,
+            params['tvShowId'],
+            params['title'],
+            params['season'],
+            params['episodeNumber'],
           ),
         ),
         'getTvShowDetail': _i1.MethodConnector(
@@ -415,6 +469,24 @@ class Endpoints extends _i1.EndpointDispatch {
           ) async =>
               (endpoints['nfo'] as _i5.NfoEndpoint).listMovies(session),
         ),
+        'createBlankMovie': _i1.MethodConnector(
+          name: 'createBlankMovie',
+          params: {
+            'title': _i1.ParameterDescription(
+              name: 'title',
+              type: _i1.getType<String?>(),
+              nullable: true,
+            )
+          },
+          call: (
+            _i1.Session session,
+            Map<String, dynamic> params,
+          ) async =>
+              (endpoints['nfo'] as _i5.NfoEndpoint).createBlankMovie(
+            session,
+            params['title'],
+          ),
+        ),
         'listMusicVideos': _i1.MethodConnector(
           name: 'listMusicVideos',
           params: {},
@@ -423,6 +495,24 @@ class Endpoints extends _i1.EndpointDispatch {
             Map<String, dynamic> params,
           ) async =>
               (endpoints['nfo'] as _i5.NfoEndpoint).listMusicVideos(session),
+        ),
+        'createBlankMusicVideo': _i1.MethodConnector(
+          name: 'createBlankMusicVideo',
+          params: {
+            'title': _i1.ParameterDescription(
+              name: 'title',
+              type: _i1.getType<String?>(),
+              nullable: true,
+            )
+          },
+          call: (
+            _i1.Session session,
+            Map<String, dynamic> params,
+          ) async =>
+              (endpoints['nfo'] as _i5.NfoEndpoint).createBlankMusicVideo(
+            session,
+            params['title'],
+          ),
         ),
         'listMovieIdsWithPoster': _i1.MethodConnector(
           name: 'listMovieIdsWithPoster',
@@ -450,6 +540,24 @@ class Endpoints extends _i1.EndpointDispatch {
               (endpoints['nfo'] as _i5.NfoEndpoint).getMoviePosterImage(
             session,
             params['movieId'],
+          ),
+        ),
+        'getArtworkImage': _i1.MethodConnector(
+          name: 'getArtworkImage',
+          params: {
+            'artworkId': _i1.ParameterDescription(
+              name: 'artworkId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            )
+          },
+          call: (
+            _i1.Session session,
+            Map<String, dynamic> params,
+          ) async =>
+              (endpoints['nfo'] as _i5.NfoEndpoint).getArtworkImage(
+            session,
+            params['artworkId'],
           ),
         ),
         'listMusicVideoIdsWithPoster': _i1.MethodConnector(
@@ -524,6 +632,24 @@ class Endpoints extends _i1.EndpointDispatch {
             Map<String, dynamic> params,
           ) async =>
               (endpoints['nfo'] as _i5.NfoEndpoint).listAlbums(session),
+        ),
+        'createBlankAlbum': _i1.MethodConnector(
+          name: 'createBlankAlbum',
+          params: {
+            'title': _i1.ParameterDescription(
+              name: 'title',
+              type: _i1.getType<String?>(),
+              nullable: true,
+            )
+          },
+          call: (
+            _i1.Session session,
+            Map<String, dynamic> params,
+          ) async =>
+              (endpoints['nfo'] as _i5.NfoEndpoint).createBlankAlbum(
+            session,
+            params['title'],
+          ),
         ),
         'listAlbumIdsWithPoster': _i1.MethodConnector(
           name: 'listAlbumIdsWithPoster',
@@ -621,6 +747,24 @@ class Endpoints extends _i1.EndpointDispatch {
             Map<String, dynamic> params,
           ) async =>
               (endpoints['nfo'] as _i5.NfoEndpoint).listArtists(session),
+        ),
+        'createBlankArtist': _i1.MethodConnector(
+          name: 'createBlankArtist',
+          params: {
+            'name': _i1.ParameterDescription(
+              name: 'name',
+              type: _i1.getType<String?>(),
+              nullable: true,
+            )
+          },
+          call: (
+            _i1.Session session,
+            Map<String, dynamic> params,
+          ) async =>
+              (endpoints['nfo'] as _i5.NfoEndpoint).createBlankArtist(
+            session,
+            params['name'],
+          ),
         ),
         'listArtistIdsWithPoster': _i1.MethodConnector(
           name: 'listArtistIdsWithPoster',

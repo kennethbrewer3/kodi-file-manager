@@ -4,6 +4,7 @@ import 'package:kodi_file_manager_client/kodi_file_manager_client.dart';
 import '../main.dart';
 import '../utils/download_file.dart';
 import '../utils/nfo_file_name.dart';
+import '../utils/prompt_episode_dialog.dart';
 import '../widgets/media_image_editor.dart';
 import '../widgets/media_poster.dart';
 import '../widgets/metadata/artwork_rows_editor.dart';
@@ -85,6 +86,47 @@ class _TvShowDetailScreenState extends State<TvShowDetailScreen> {
       _status = null;
       _future = _load();
     });
+  }
+
+  (int season, int episode) _suggestedEpisodeSlot() {
+    if (_episodes.isEmpty) return (1, 1);
+    final last = _episodes.last;
+    return (last.season, last.episodeNumber + 1);
+  }
+
+  Future<void> _createEpisode() async {
+    final suggested = _suggestedEpisodeSlot();
+    final values = await promptEpisodeDialog(
+      context,
+      initialSeason: suggested.$1,
+      initialEpisode: suggested.$2,
+    );
+    if (values == null || !mounted) return;
+
+    setState(() {
+      _busy = true;
+      _status = null;
+    });
+    try {
+      final episode = await client.nfo.createBlankEpisode(
+        widget.tvShowId,
+        values.title.isEmpty ? null : values.title,
+        values.season,
+        values.episodeNumber,
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => EpisodeDetailScreen(episodeId: episode.id!),
+        ),
+      );
+      _reload();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _status = 'Could not create episode: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _save() async {
@@ -521,7 +563,26 @@ class _TvShowDetailScreenState extends State<TvShowDetailScreen> {
                 Text(_status!),
               ],
               const SizedBox(height: 24),
-              Text('Episodes', style: Theme.of(context).textTheme.titleMedium),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Episodes',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _busy ? null : _createEpisode,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add episode'),
+                  ),
+                ],
+              ),
+              if (_episodes.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text('No episodes yet. Add one to enter metadata.'),
+                ),
               ..._episodes.map(
                 (ep) => ListTile(
                   contentPadding: EdgeInsets.zero,

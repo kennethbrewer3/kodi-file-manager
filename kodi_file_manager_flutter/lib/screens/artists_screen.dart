@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kodi_file_manager_client/kodi_file_manager_client.dart';
 
 import '../main.dart';
+import '../utils/prompt_title_dialog.dart';
 import '../widgets/media_poster.dart';
 import 'artist_detail_screen.dart';
 
@@ -36,12 +37,44 @@ class _ArtistsScreenState extends State<ArtistsScreen> {
     });
   }
 
+  Future<void> _createBlank() async {
+    final name = await promptTitleDialog(
+      context,
+      title: 'New artist',
+      label: 'Name',
+      hint: 'New Artist',
+    );
+    if (name == null || !mounted) return;
+    try {
+      final artist = await client.nfo.createBlankArtist(
+        name.isEmpty ? null : name,
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ArtistDetailScreen(artistId: artist.id!),
+        ),
+      );
+      _reload();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not create artist: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Artists'),
         actions: [
+          IconButton(
+            onPressed: _createBlank,
+            icon: const Icon(Icons.add),
+            tooltip: 'Add artist',
+          ),
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
         ],
       ),
@@ -58,7 +91,7 @@ class _ArtistsScreenState extends State<ArtistsScreen> {
           final artists = data.artists;
           if (artists.isEmpty) {
             return const Center(
-              child: Text('No artists imported yet. Import an artist.nfo.'),
+              child: Text('No artists yet. Tap + to add one.'),
             );
           }
           return ListView.builder(

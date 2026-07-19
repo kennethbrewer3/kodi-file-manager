@@ -1062,6 +1062,203 @@ class MediaRepository {
     );
   }
 
+  /// Create an empty TV show for manual metadata entry (no NFO/TVDB required).
+  Future<TvShow> createBlankTvShow(Session session, {String? title}) async {
+    final now = DateTime.now().toUtc();
+    final name = _blankTitle(title, 'New TV Show');
+    final dir = _uniqueMediaDir('TV Shows', name, now);
+    return TvShow.db.insertRow(
+      session,
+      TvShow(
+        title: name,
+        showTitle: name,
+        nfoPath: p.join(dir, 'tvshow.nfo'),
+        directoryPath: dir,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+
+  /// Create an empty episode under an existing show for manual metadata entry.
+  Future<Episode> createBlankEpisode(
+    Session session, {
+    required int tvShowId,
+    String? title,
+    int? season,
+    int? episodeNumber,
+  }) async {
+    final show = await TvShow.db.findById(session, tvShowId);
+    if (show == null) {
+      throw AppException(message: 'TV show not found', details: '$tvShowId');
+    }
+
+    final existing = await listEpisodes(session, tvShowId);
+    final resolvedSeason =
+        season ?? (existing.isEmpty ? 1 : existing.last.season);
+    if (resolvedSeason < 0) {
+      throw AppException(message: 'Season must be 0 or greater');
+    }
+
+    final resolvedEpisode = episodeNumber ??
+        _nextEpisodeNumber(existing, resolvedSeason);
+    if (resolvedEpisode < 0) {
+      throw AppException(message: 'Episode number must be 0 or greater');
+    }
+
+    final clash = existing.any(
+      (e) => e.season == resolvedSeason && e.episodeNumber == resolvedEpisode,
+    );
+    if (clash) {
+      throw AppException(
+        message:
+            'Episode S${resolvedSeason.toString().padLeft(2, '0')}'
+            'E${resolvedEpisode.toString().padLeft(2, '0')} already exists',
+      );
+    }
+
+    final now = DateTime.now().toUtc();
+    final epTitle = _blankTitle(
+      title,
+      'Episode $resolvedEpisode',
+    );
+    final showTitle = show.showTitle?.trim().isNotEmpty == true
+        ? show.showTitle!
+        : show.title;
+    final safeShow = showTitle
+        .replaceAll(RegExp(r'[<>:"/\\|?*]'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final showDir = show.directoryPath ??
+        (show.nfoPath != null ? p.dirname(show.nfoPath!) : null) ??
+        _uniqueMediaDir('TV Shows', showTitle, now);
+    final seasonDir = p.join(
+      showDir,
+      'Season ${resolvedSeason.toString().padLeft(2, '0')}',
+    );
+    final nfoName =
+        '${safeShow.isEmpty ? 'Show' : safeShow} - '
+        'S${resolvedSeason.toString().padLeft(2, '0')}'
+        'E${resolvedEpisode.toString().padLeft(2, '0')}.nfo';
+
+    final saved = await Episode.db.insertRow(
+      session,
+      Episode(
+        tvShowId: tvShowId,
+        title: epTitle,
+        showTitle: showTitle,
+        season: resolvedSeason,
+        episodeNumber: resolvedEpisode,
+        nfoPath: p.join(seasonDir, nfoName),
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    final seasons = <int>{
+      ...existing.map((e) => e.season),
+      resolvedSeason,
+    };
+    show.seasonCount = seasons.length;
+    show.episodeCount = existing.length + 1;
+    show.updatedAt = now;
+    await TvShow.db.updateRow(session, show);
+
+    return saved;
+  }
+
+  int _nextEpisodeNumber(List<Episode> episodes, int season) {
+    final inSeason = episodes.where((e) => e.season == season);
+    if (inSeason.isEmpty) return 1;
+    return inSeason.map((e) => e.episodeNumber).reduce((a, b) => a > b ? a : b) +
+        1;
+  }
+
+  Future<Movie> createBlankMovie(Session session, {String? title}) async {
+    final now = DateTime.now().toUtc();
+    final name = _blankTitle(title, 'New Movie');
+    final dir = _uniqueMediaDir('Movies', name, now);
+    return Movie.db.insertRow(
+      session,
+      Movie(
+        title: name,
+        nfoPath: p.join(dir, 'movie.nfo'),
+        directoryPath: dir,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+
+  Future<MusicVideo> createBlankMusicVideo(
+    Session session, {
+    String? title,
+  }) async {
+    final now = DateTime.now().toUtc();
+    final name = _blankTitle(title, 'New Music Video');
+    final dir = _uniqueMediaDir('Music Videos', name, now);
+    return MusicVideo.db.insertRow(
+      session,
+      MusicVideo(
+        title: name,
+        nfoPath: p.join(dir, 'musicvideo.nfo'),
+        directoryPath: dir,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+
+  Future<Album> createBlankAlbum(Session session, {String? title}) async {
+    final now = DateTime.now().toUtc();
+    final name = _blankTitle(title, 'New Album');
+    final dir = _uniqueMediaDir('Music', name, now);
+    return Album.db.insertRow(
+      session,
+      Album(
+        title: name,
+        nfoPath: p.join(dir, 'album.nfo'),
+        directoryPath: dir,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+
+  Future<Artist> createBlankArtist(Session session, {String? name}) async {
+    final now = DateTime.now().toUtc();
+    final resolved = _blankTitle(name, 'New Artist');
+    final dir = _uniqueMediaDir('Music', resolved, now);
+    return Artist.db.insertRow(
+      session,
+      Artist(
+        name: resolved,
+        nfoPath: p.join(dir, 'artist.nfo'),
+        directoryPath: dir,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+
+  String _blankTitle(String? value, String fallback) {
+    final trimmed = value?.trim() ?? '';
+    return trimmed.isEmpty ? fallback : trimmed;
+  }
+
+  String _uniqueMediaDir(String libraryFolder, String title, DateTime now) {
+    final safe = title
+        .replaceAll(RegExp(r'[<>:"/\\|?*]'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final base = safe.isEmpty ? 'Untitled' : safe;
+    return p.join(
+      LibraryPathService.dockerMediaMount,
+      libraryFolder,
+      '$base (${now.millisecondsSinceEpoch})',
+    );
+  }
+
   Future<Set<int>> movieIdsWithLocalPoster(Session session) {
     return _artworkImages.mediaIdsWithLocalPoster(
       session,
@@ -1120,6 +1317,10 @@ class MediaRepository {
       mediaKind: MediaKind.movie,
       mediaId: movieId,
     );
+  }
+
+  Future<ByteData?> getArtworkImage(Session session, int artworkId) {
+    return _artworkImages.readImageBytesById(session, artworkId);
   }
 
   Future<Set<int>> tvShowIdsWithLocalPoster(Session session) {

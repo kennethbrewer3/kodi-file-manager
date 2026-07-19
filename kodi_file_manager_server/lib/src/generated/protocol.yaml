@@ -14,26 +14,33 @@ nfo:
   - importNfoContent:
   - importNfoBatch:
   - listTvShows:
+  - createBlankTvShow:
   - listEpisodes:
+  - createBlankEpisode:
   - getTvShowDetail:
   - getEpisodeDetail:
   - updateTvShow:
   - updateEpisode:
   - listMovies:
+  - createBlankMovie:
   - listMusicVideos:
+  - createBlankMusicVideo:
   - listMovieIdsWithPoster:
   - getMoviePosterImage:
+  - getArtworkImage:
   - listMusicVideoIdsWithPoster:
   - getMusicVideoPosterImage:
   - getMusicVideoDetail:
   - updateMusicVideo:
   - listAlbums:
+  - createBlankAlbum:
   - listAlbumIdsWithPoster:
   - getAlbumPosterImage:
   - getAlbumDetail:
   - updateAlbum:
   - replaceAlbumArtistCredits:
   - listArtists:
+  - createBlankArtist:
   - listArtistIdsWithPoster:
   - getArtistPosterImage:
   - getArtistDetail:

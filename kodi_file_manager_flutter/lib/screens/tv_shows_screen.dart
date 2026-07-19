@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kodi_file_manager_client/kodi_file_manager_client.dart';
 
 import '../main.dart';
+import '../utils/prompt_title_dialog.dart';
 import '../widgets/media_poster.dart';
 import 'tv_show_detail_screen.dart';
 
@@ -36,12 +37,44 @@ class _TvShowsScreenState extends State<TvShowsScreen> {
     });
   }
 
+  Future<void> _createBlank() async {
+    final title = await promptTitleDialog(
+      context,
+      title: 'New TV show',
+      label: 'Title',
+      hint: 'New TV Show',
+    );
+    if (title == null || !mounted) return;
+    try {
+      final show = await client.nfo.createBlankTvShow(
+        title.isEmpty ? null : title,
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => TvShowDetailScreen(tvShowId: show.id!),
+        ),
+      );
+      _reload();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not create TV show: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('TV Shows'),
         actions: [
+          IconButton(
+            onPressed: _createBlank,
+            icon: const Icon(Icons.add),
+            tooltip: 'Add TV show',
+          ),
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
         ],
       ),
@@ -58,7 +91,7 @@ class _TvShowsScreenState extends State<TvShowsScreen> {
           final shows = data.shows;
           if (shows.isEmpty) {
             return const Center(
-              child: Text('No shows imported yet. Use Library Browser.'),
+              child: Text('No TV shows yet. Tap + to add one.'),
             );
           }
           return ListView.builder(

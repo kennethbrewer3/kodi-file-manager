@@ -34,8 +34,8 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      PERSON_IMAGE_DIR: /data/person_images
-      # Cached movie/TV artwork under the media mount (not video files).
+      # All cached images live on the media mount so they survive container restarts.
+      PERSON_IMAGE_DIR: /media/.kfm_people
       ARTWORK_IMAGE_DIR: /media/.kfm_artwork
       DEV_CLEAR_ON_START: ${DEV_CLEAR_ON_START:-false}
       # TheTVDB API v4 (https://thetvdb.com/api-information)
@@ -49,8 +49,8 @@ services:
     volumes:
       # Host media library from MEDIA_PATH in .env (see .env.example).
       # Inside the container this is always /media — use that as the library root.
+      # Artwork/person caches: /media/.kfm_artwork and /media/.kfm_people
       - ${MEDIA_PATH:-./media}:/media
-      - person_images:/data/person_images
     healthcheck:
       test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:8082/health']
       interval: 10s
@@ -71,4 +71,3 @@ services:
 
 volumes:
   postgres_data:
-  person_images:

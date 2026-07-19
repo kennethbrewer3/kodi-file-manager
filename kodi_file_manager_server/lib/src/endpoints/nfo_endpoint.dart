@@ -43,8 +43,28 @@ class NfoEndpoint extends Endpoint {
     return _repo.listTvShows(session);
   }
 
+  Future<TvShow> createBlankTvShow(Session session, String? title) {
+    return _repo.createBlankTvShow(session, title: title);
+  }
+
   Future<List<Episode>> listEpisodes(Session session, int tvShowId) {
     return _repo.listEpisodes(session, tvShowId);
+  }
+
+  Future<Episode> createBlankEpisode(
+    Session session,
+    int tvShowId,
+    String? title,
+    int? season,
+    int? episodeNumber,
+  ) {
+    return _repo.createBlankEpisode(
+      session,
+      tvShowId: tvShowId,
+      title: title,
+      season: season,
+      episodeNumber: episodeNumber,
+    );
   }
 
   Future<TvShowDetail> getTvShowDetail(Session session, int tvShowId) {
@@ -67,8 +87,16 @@ class NfoEndpoint extends Endpoint {
     return _repo.listMovies(session);
   }
 
+  Future<Movie> createBlankMovie(Session session, String? title) {
+    return _repo.createBlankMovie(session, title: title);
+  }
+
   Future<List<MusicVideo>> listMusicVideos(Session session) {
     return _repo.listMusicVideos(session);
+  }
+
+  Future<MusicVideo> createBlankMusicVideo(Session session, String? title) {
+    return _repo.createBlankMusicVideo(session, title: title);
   }
 
   /// Movie IDs that have a downloaded poster/cover image on disk.
@@ -79,6 +107,11 @@ class NfoEndpoint extends Endpoint {
 
   Future<ByteData?> getMoviePosterImage(Session session, int movieId) {
     return _repo.getMoviePosterImage(session, movieId);
+  }
+
+  /// Bytes for a specific artwork row (local cache), used by the artwork editor.
+  Future<ByteData?> getArtworkImage(Session session, int artworkId) {
+    return _repo.getArtworkImage(session, artworkId);
   }
 
   Future<List<int>> listMusicVideoIdsWithPoster(Session session) async {
@@ -109,6 +142,10 @@ class NfoEndpoint extends Endpoint {
 
   Future<List<Album>> listAlbums(Session session) {
     return _repo.listAlbums(session);
+  }
+
+  Future<Album> createBlankAlbum(Session session, String? title) {
+    return _repo.createBlankAlbum(session, title: title);
   }
 
   Future<List<int>> listAlbumIdsWithPoster(Session session) async {
@@ -143,6 +180,10 @@ class NfoEndpoint extends Endpoint {
 
   Future<List<Artist>> listArtists(Session session) {
     return _repo.listArtists(session);
+  }
+
+  Future<Artist> createBlankArtist(Session session, String? name) {
+    return _repo.createBlankArtist(session, name: name);
   }
 
   Future<List<int>> listArtistIdsWithPoster(Session session) async {

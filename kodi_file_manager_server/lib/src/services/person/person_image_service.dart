@@ -7,10 +7,11 @@ import 'package:path/path.dart' as p;
 import 'package:serverpod/serverpod.dart';
 
 class PersonImageService {
+  /// Cached under the media mount so images survive container rebuilds/restarts.
   PersonImageService({String? imageDirectory})
       : imageDirectory = imageDirectory ??
             Platform.environment['PERSON_IMAGE_DIR'] ??
-            '/data/person_images';
+            '/media/.kfm_people';
 
   final String imageDirectory;
 

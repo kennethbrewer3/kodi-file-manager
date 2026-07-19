@@ -52,7 +52,7 @@ Copy `.env.example` to `.env` (`.env` is gitignored).
 | Variable | Purpose |
 |----------|---------|
 | `MEDIA_PATH` | Host folder mounted as `/media` in the server |
-| `DEV_CLEAR_ON_START` | If `true`, wipe DB + cached images on every server restart |
+| `DEV_CLEAR_ON_START` | If `true`, wipe DB + cached images on every server restart (keep `false` for persistence) |
 | `TVDB_API_KEY` | TheTVDB API v4 key ([api-information](https://thetvdb.com/api-information)) |
 | `TVDB_PIN` | Subscriber PIN (required for some key types) |
 | `REST_API_KEY` | Optional. If set, REST clients must send `X-Api-Key` or `?api_key=` |
@@ -157,6 +157,8 @@ kodi_file_manager/
 
 ## Notes
 
-- With `DEV_CLEAR_ON_START=true`, every server restart clears the database and cached artwork under `/media/.kfm_artwork`. Video files in the media mount are kept.
+- Downloaded artwork is stored on the media mount: `/media/.kfm_artwork` (posters/fanart) and `/media/.kfm_people` (cast/crew). These persist across container restarts with your `MEDIA_PATH` folder.
+- Imports and TVDB scrapes download remote artwork automatically for offline use.
+- With `DEV_CLEAR_ON_START=true`, every server restart clears the database and those image caches. Video/NFO files in the media mount are kept. Leave it `false` for a durable library.
 - The Flutter UI talks Serverpod RPC on port **8080**. Prefer the REST API on **8082** for Kodi addons and non-Dart clients.
 - Do not commit `.env` — it is listed in `.gitignore`.

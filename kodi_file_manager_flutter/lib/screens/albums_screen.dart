@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kodi_file_manager_client/kodi_file_manager_client.dart';
 
 import '../main.dart';
+import '../utils/prompt_title_dialog.dart';
 import '../widgets/media_poster.dart';
 import 'album_detail_screen.dart';
 
@@ -36,12 +37,44 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
     });
   }
 
+  Future<void> _createBlank() async {
+    final title = await promptTitleDialog(
+      context,
+      title: 'New album',
+      label: 'Title',
+      hint: 'New Album',
+    );
+    if (title == null || !mounted) return;
+    try {
+      final album = await client.nfo.createBlankAlbum(
+        title.isEmpty ? null : title,
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => AlbumDetailScreen(albumId: album.id!),
+        ),
+      );
+      _reload();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not create album: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Albums'),
         actions: [
+          IconButton(
+            onPressed: _createBlank,
+            icon: const Icon(Icons.add),
+            tooltip: 'Add album',
+          ),
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
         ],
       ),
@@ -58,7 +91,7 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
           final albums = data.albums;
           if (albums.isEmpty) {
             return const Center(
-              child: Text('No albums imported yet. Import an album.nfo.'),
+              child: Text('No albums yet. Tap + to add one.'),
             );
           }
           return ListView.builder(

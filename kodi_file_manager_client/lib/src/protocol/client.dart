@@ -200,11 +200,35 @@ class EndpointNfo extends _i1.EndpointRef {
         {},
       );
 
+  _i2.Future<_i10.TvShow> createBlankTvShow(String? title) =>
+      caller.callServerEndpoint<_i10.TvShow>(
+        'nfo',
+        'createBlankTvShow',
+        {'title': title},
+      );
+
   _i2.Future<List<_i11.Episode>> listEpisodes(int tvShowId) =>
       caller.callServerEndpoint<List<_i11.Episode>>(
         'nfo',
         'listEpisodes',
         {'tvShowId': tvShowId},
+      );
+
+  _i2.Future<_i11.Episode> createBlankEpisode(
+    int tvShowId,
+    String? title,
+    int? season,
+    int? episodeNumber,
+  ) =>
+      caller.callServerEndpoint<_i11.Episode>(
+        'nfo',
+        'createBlankEpisode',
+        {
+          'tvShowId': tvShowId,
+          'title': title,
+          'season': season,
+          'episodeNumber': episodeNumber,
+        },
       );
 
   _i2.Future<_i12.TvShowDetail> getTvShowDetail(int tvShowId) =>
@@ -242,11 +266,25 @@ class EndpointNfo extends _i1.EndpointRef {
         {},
       );
 
+  _i2.Future<_i14.Movie> createBlankMovie(String? title) =>
+      caller.callServerEndpoint<_i14.Movie>(
+        'nfo',
+        'createBlankMovie',
+        {'title': title},
+      );
+
   _i2.Future<List<_i15.MusicVideo>> listMusicVideos() =>
       caller.callServerEndpoint<List<_i15.MusicVideo>>(
         'nfo',
         'listMusicVideos',
         {},
+      );
+
+  _i2.Future<_i15.MusicVideo> createBlankMusicVideo(String? title) =>
+      caller.callServerEndpoint<_i15.MusicVideo>(
+        'nfo',
+        'createBlankMusicVideo',
+        {'title': title},
       );
 
   /// Movie IDs that have a downloaded poster/cover image on disk.
@@ -262,6 +300,14 @@ class EndpointNfo extends _i1.EndpointRef {
         'nfo',
         'getMoviePosterImage',
         {'movieId': movieId},
+      );
+
+  /// Bytes for a specific artwork row (local cache), used by the artwork editor.
+  _i2.Future<_i16.ByteData?> getArtworkImage(int artworkId) =>
+      caller.callServerEndpoint<_i16.ByteData?>(
+        'nfo',
+        'getArtworkImage',
+        {'artworkId': artworkId},
       );
 
   _i2.Future<List<int>> listMusicVideoIdsWithPoster() =>
@@ -297,6 +343,13 @@ class EndpointNfo extends _i1.EndpointRef {
         'nfo',
         'listAlbums',
         {},
+      );
+
+  _i2.Future<_i18.Album> createBlankAlbum(String? title) =>
+      caller.callServerEndpoint<_i18.Album>(
+        'nfo',
+        'createBlankAlbum',
+        {'title': title},
       );
 
   _i2.Future<List<int>> listAlbumIdsWithPoster() =>
@@ -345,6 +398,13 @@ class EndpointNfo extends _i1.EndpointRef {
         'nfo',
         'listArtists',
         {},
+      );
+
+  _i2.Future<_i21.Artist> createBlankArtist(String? name) =>
+      caller.callServerEndpoint<_i21.Artist>(
+        'nfo',
+        'createBlankArtist',
+        {'name': name},
       );
 
   _i2.Future<List<int>> listArtistIdsWithPoster() =>

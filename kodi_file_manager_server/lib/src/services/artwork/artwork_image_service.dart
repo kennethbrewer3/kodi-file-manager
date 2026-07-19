@@ -60,43 +60,32 @@ class ArtworkImageService {
       where: (t) => t.mediaKind.equals(mediaKind) & t.mediaId.equals(mediaId),
       orderBy: (t) => t.sortOrder,
     );
-    // Import only a few display images — NFOs often list dozens of thumbs/fanarts
-    // and downloading them all makes batch upload hit client timeouts.
+    // Download remote artwork to the media mount for offline use.
+    // Optional cap: ARTWORK_MAX_DOWNLOADS_PER_MEDIA (unset/0 = all).
     for (final artwork in _selectImportDownloads(rows)) {
       await ensureDownloaded(session, artwork);
     }
   }
 
-  /// Prefer poster/cover/thumb; skip fanart flood; cap total downloads per media.
+  /// Select artwork rows to cache locally. Defaults to all remote URLs.
   List<Artwork> _selectImportDownloads(List<Artwork> rows) {
-    const preferredAspects = ['poster', 'cover', 'thumb'];
-    final selected = <Artwork>[];
-    for (final aspect in preferredAspects) {
-      for (final art in rows) {
-        // Prefer show/movie-level art (no season) for TV show posters.
-        if (art.season != null) continue;
-        if (art.aspect.toLowerCase() == aspect) {
-          selected.add(art);
-          break;
-        }
-      }
+    final remote = rows.where((art) {
+      final url = art.url.trim();
+      return url.startsWith('http://') || url.startsWith('https://');
+    }).toList();
+
+    final maxRaw = Platform.environment['ARTWORK_MAX_DOWNLOADS_PER_MEDIA'];
+    final max = int.tryParse(maxRaw?.trim() ?? '') ?? 0;
+    if (max > 0 && remote.length > max) {
+      // Prefer posters/covers/thumbs, then everything else, up to the cap.
+      const preferred = {'poster', 'cover', 'thumb'};
+      final prioritized = [
+        ...remote.where((a) => preferred.contains(a.aspect.toLowerCase())),
+        ...remote.where((a) => !preferred.contains(a.aspect.toLowerCase())),
+      ];
+      return prioritized.take(max).toList();
     }
-    if (selected.isEmpty) {
-      for (final art in rows) {
-        if (art.aspect.toLowerCase() == 'fanart') continue;
-        selected.add(art);
-        break;
-      }
-    }
-    // Also pull one season poster if present (helps season UI after import).
-    for (final art in rows) {
-      if (art.season == null) continue;
-      if (art.aspect.toLowerCase() == 'fanart') continue;
-      if (selected.any((s) => s.id == art.id)) continue;
-      selected.add(art);
-      break;
-    }
-    return selected.take(3).toList();
+    return remote;
   }
 
   Future<void> deleteLocalFiles(
@@ -125,6 +114,12 @@ class ArtworkImageService {
     if (!await file.exists()) return null;
     final bytes = await file.readAsBytes();
     return ByteData.sublistView(Uint8List.fromList(bytes));
+  }
+
+  Future<ByteData?> readImageBytesById(Session session, int artworkId) async {
+    final artwork = await Artwork.db.findById(session, artworkId);
+    if (artwork == null) return null;
+    return readImageBytes(artwork);
   }
 
   /// Prefers poster, then cover, then thumb.
