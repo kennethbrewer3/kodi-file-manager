@@ -1,0 +1,13 @@
+class: ExternalId
+table: external_id
+fields:
+  mediaKind: MediaKind
+  mediaId: int
+  type: String
+  value: String
+  isDefault: bool, default=false
+indexes:
+  external_id_media_idx:
+    fields: mediaKind, mediaId
+  external_id_type_value_idx:
+    fields: type, value

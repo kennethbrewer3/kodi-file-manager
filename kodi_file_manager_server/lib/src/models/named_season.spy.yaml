@@ -1,0 +1,10 @@
+class: NamedSeason
+table: named_season
+fields:
+  tvShowId: int, relation(parent=tv_show, onDelete=Cascade)
+  number: int
+  name: String
+indexes:
+  named_season_show_number_idx:
+    fields: tvShowId, number
+    unique: true

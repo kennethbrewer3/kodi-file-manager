@@ -1,0 +1,4 @@
+class: CreditWithPerson
+fields:
+  credit: Credit
+  person: Person

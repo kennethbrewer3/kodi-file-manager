@@ -1,0 +1,40 @@
+class: TvShow
+table: tv_show
+fields:
+  title: String
+  originalTitle: String?
+  showTitle: String?
+  plot: String?
+  outline: String?
+  tagline: String?
+  mpaa: String?
+  studio: String?
+  genres: List<String>?
+  premiered: DateTime?
+  year: int?
+  status: String?
+  runtime: int?
+  userrating: double?
+  top250: int?
+  seasonCount: int?
+  episodeCount: int?
+  displaySeason: int?
+  displayEpisode: int?
+  playcount: int?
+  lastPlayed: DateTime?
+  dateAdded: DateTime?
+  trailer: String?
+  code: String?
+  aired: DateTime?
+  kodiId: String?
+  episodeGuideUrl: String?
+  episodeGuideCache: String?
+  nfoPath: String?
+  directoryPath: String?
+  createdAt: DateTime
+  updatedAt: DateTime
+indexes:
+  tv_show_title_idx:
+    fields: title
+  tv_show_nfo_path_idx:
+    fields: nfoPath

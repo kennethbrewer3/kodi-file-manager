@@ -1,0 +1,10 @@
+class: Person
+table: person
+fields:
+  name: String
+  thumb: String?
+  createdAt: DateTime
+  updatedAt: DateTime
+indexes:
+  person_name_idx:
+    fields: name

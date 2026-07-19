@@ -1,0 +1,18 @@
+class: Artwork
+table: artwork
+fields:
+  mediaKind: MediaKind
+  mediaId: int
+  aspect: String
+  type: String?
+  season: int?
+  url: String
+  preview: String?
+  dim: String?
+  colors: String?
+  spoof: String?
+  cache: String?
+  sortOrder: int, default=0
+indexes:
+  artwork_media_idx:
+    fields: mediaKind, mediaId

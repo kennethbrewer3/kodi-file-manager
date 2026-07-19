@@ -1,0 +1,7 @@
+class: FileEntry
+fields:
+  name: String
+  path: String
+  isDirectory: bool
+  sizeBytes: int?
+  modifiedAt: DateTime?

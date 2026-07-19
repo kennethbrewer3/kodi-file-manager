@@ -1,0 +1,9 @@
+class: MovieDetail
+fields:
+  movie: Movie
+  ratings: List<Rating>
+  artwork: List<Artwork>
+  externalIds: List<ExternalId>
+  credits: List<CreditWithPerson>
+  nfoSnapshot: NfoSnapshot?
+  subtitleTracks: List<SubtitleTrack>

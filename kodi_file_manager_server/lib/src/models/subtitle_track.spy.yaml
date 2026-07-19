@@ -1,0 +1,17 @@
+class: SubtitleTrack
+table: subtitle_track
+fields:
+  episodeId: int?, relation(parent=episode, onDelete=Cascade)
+  movieId: int?, relation(parent=movie, onDelete=Cascade)
+  language: String?
+  filePath: String
+  encoding: String?
+  importedAt: DateTime
+  updatedAt: DateTime
+indexes:
+  subtitle_track_episode_idx:
+    fields: episodeId
+  subtitle_track_movie_idx:
+    fields: movieId
+  subtitle_track_path_idx:
+    fields: filePath

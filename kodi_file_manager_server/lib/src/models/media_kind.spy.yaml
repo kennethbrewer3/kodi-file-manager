@@ -1,0 +1,5 @@
+enum: MediaKind
+values:
+  - tvShow
+  - episode
+  - movie

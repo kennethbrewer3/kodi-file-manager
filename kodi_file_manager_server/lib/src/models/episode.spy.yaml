@@ -1,0 +1,49 @@
+class: Episode
+table: episode
+fields:
+  tvShowId: int, relation(parent=tv_show, onDelete=Cascade)
+  title: String
+  showTitle: String?
+  plot: String?
+  outline: String?
+  tagline: String?
+  mpaa: String?
+  studio: String?
+  genres: List<String>?
+  season: int
+  episodeNumber: int
+  displaySeason: int?
+  displayEpisode: int?
+  runtime: int?
+  userrating: double?
+  top250: int?
+  playcount: int?
+  lastPlayed: DateTime?
+  dateAdded: DateTime?
+  premiered: DateTime?
+  year: int?
+  status: String?
+  code: String?
+  aired: DateTime?
+  trailer: String?
+  kodiId: String?
+  thumb: String?
+  videoPath: String?
+  nfoPath: String?
+  videoCodec: String?
+  videoAspect: double?
+  videoWidth: int?
+  videoHeight: int?
+  durationInSeconds: int?
+  stereoMode: String?
+  audioCodec: String?
+  audioLanguage: String?
+  audioChannels: int?
+  subtitleLanguage: String?
+  createdAt: DateTime
+  updatedAt: DateTime
+indexes:
+  episode_show_season_ep_idx:
+    fields: tvShowId, season, episodeNumber
+  episode_nfo_path_idx:
+    fields: nfoPath

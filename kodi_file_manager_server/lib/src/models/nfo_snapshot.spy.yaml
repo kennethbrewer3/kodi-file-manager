@@ -1,0 +1,14 @@
+class: NfoSnapshot
+table: nfo_snapshot
+fields:
+  mediaKind: MediaKind
+  mediaId: int
+  filePath: String
+  originalXml: String
+  lastExportedXml: String?
+  importedAt: DateTime
+  exportedAt: DateTime?
+indexes:
+  nfo_snapshot_media_idx:
+    fields: mediaKind, mediaId
+    unique: true

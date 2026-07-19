@@ -1,0 +1,7 @@
+class: ImportResult
+fields:
+  mediaKind: MediaKind
+  mediaId: int
+  nfoPath: String
+  title: String
+  created: bool

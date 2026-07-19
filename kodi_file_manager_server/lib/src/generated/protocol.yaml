@@ -1,0 +1,28 @@
+example:
+  - hello:
+library:
+  - listRoots:
+  - addRoot:
+  - listDirectory:
+  - readTextFile:
+  - writeTextFile:
+nfo:
+  - importNfo:
+  - listTvShows:
+  - listEpisodes:
+  - getTvShowDetail:
+  - getEpisodeDetail:
+  - updateTvShow:
+  - updateEpisode:
+  - listMovies:
+  - getMovieDetail:
+  - updateMovie:
+  - exportNfo:
+  - restoreNfo:
+  - previewNfoXml:
+  - searchPeople:
+subtitle:
+  - importSrt:
+  - getTrack:
+  - saveCues:
+  - exportSrt:

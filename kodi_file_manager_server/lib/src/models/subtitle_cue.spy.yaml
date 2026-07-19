@@ -1,0 +1,11 @@
+class: SubtitleCue
+table: subtitle_cue
+fields:
+  trackId: int, relation(parent=subtitle_track, onDelete=Cascade)
+  index: int
+  startMs: int
+  endMs: int
+  text: String
+indexes:
+  subtitle_cue_track_idx:
+    fields: trackId, index

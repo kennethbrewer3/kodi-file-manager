@@ -1,0 +1,15 @@
+class: Credit
+table: credit
+fields:
+  personId: int, relation(parent=person, onDelete=Cascade)
+  mediaKind: MediaKind
+  mediaId: int
+  role: CreditRole
+  character: String?
+  sortOrder: int
+  thumb: String?
+indexes:
+  credit_media_idx:
+    fields: mediaKind, mediaId
+  credit_person_idx:
+    fields: personId

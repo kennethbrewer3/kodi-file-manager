@@ -1,0 +1,13 @@
+class: Rating
+table: rating
+fields:
+  mediaKind: MediaKind
+  mediaId: int
+  name: String
+  value: double
+  votes: int?
+  max: double?
+  isDefault: bool, default=false
+indexes:
+  rating_media_idx:
+    fields: mediaKind, mediaId

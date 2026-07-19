@@ -1,0 +1,9 @@
+class: EpisodeDetail
+fields:
+  episode: Episode
+  ratings: List<Rating>
+  artwork: List<Artwork>
+  externalIds: List<ExternalId>
+  credits: List<CreditWithPerson>
+  nfoSnapshot: NfoSnapshot?
+  subtitleTracks: List<SubtitleTrack>

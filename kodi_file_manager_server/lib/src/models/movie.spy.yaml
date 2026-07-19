@@ -1,0 +1,45 @@
+class: Movie
+table: movie
+fields:
+  title: String
+  originalTitle: String?
+  plot: String?
+  outline: String?
+  tagline: String?
+  mpaa: String?
+  studio: String?
+  genres: List<String>?
+  countries: List<String>?
+  premiered: DateTime?
+  year: int?
+  status: String?
+  runtime: int?
+  userrating: double?
+  top250: int?
+  playcount: int?
+  lastPlayed: DateTime?
+  dateAdded: DateTime?
+  trailer: String?
+  code: String?
+  aired: DateTime?
+  kodiId: String?
+  nfoPath: String?
+  directoryPath: String?
+  videoPath: String?
+  videoCodec: String?
+  videoAspect: double?
+  videoWidth: int?
+  videoHeight: int?
+  durationInSeconds: int?
+  stereoMode: String?
+  audioCodec: String?
+  audioLanguage: String?
+  audioChannels: int?
+  subtitleLanguage: String?
+  createdAt: DateTime
+  updatedAt: DateTime
+indexes:
+  movie_title_idx:
+    fields: title
+  movie_nfo_path_idx:
+    fields: nfoPath

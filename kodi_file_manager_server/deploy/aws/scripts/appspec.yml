@@ -1,0 +1,16 @@
+version: 0.0
+os: linux
+files:
+  - source: /vendor/
+    destination: /home/ec2-user/serverpod/upload/vendor/
+  - source: /kodi_file_manager_server/
+    destination: /home/ec2-user/serverpod/upload/kodi_file_manager_server/
+hooks:
+  BeforeInstall:
+    - location: kodi_file_manager_server/deploy/aws/scripts/install_dependencies
+      timeout: 300
+      runas: root
+  ApplicationStart:
+    - location: kodi_file_manager_server/deploy/aws/scripts/start_server
+      timeout: 300
+      runas: root

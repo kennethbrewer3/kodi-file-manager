@@ -1,0 +1,4 @@
+class: SubtitleTrackDetail
+fields:
+  track: SubtitleTrack
+  cues: List<SubtitleCue>

@@ -1,0 +1,12 @@
+class: LibraryRoot
+table: library_root
+fields:
+  name: String
+  path: String
+  label: String?
+  enabled: bool, default=true
+  createdAt: DateTime
+indexes:
+  library_root_path_idx:
+    fields: path
+    unique: true

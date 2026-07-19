@@ -1,0 +1,11 @@
+{
+  "moduleName": "kodi_file_manager",
+  "tables": [],
+  "installedModules": [
+    {
+      "module": "serverpod",
+      "version": "20240516151843329"
+    }
+  ],
+  "migrationApiVersion": 1
+}

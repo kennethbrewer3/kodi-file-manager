@@ -1,0 +1,9 @@
+class: TvShowDetail
+fields:
+  tvShow: TvShow
+  ratings: List<Rating>
+  artwork: List<Artwork>
+  externalIds: List<ExternalId>
+  namedSeasons: List<NamedSeason>
+  credits: List<CreditWithPerson>
+  nfoSnapshot: NfoSnapshot?
