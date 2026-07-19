@@ -1,0 +1,5 @@
+class: ImportBatchResult
+fields:
+  items: List<ImportItemResult>
+  successCount: int
+  failureCount: int

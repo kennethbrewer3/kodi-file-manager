@@ -1,0 +1,6 @@
+class: ImportItemResult
+fields:
+  fileName: String
+  success: bool
+  result: ImportResult?
+  error: String?

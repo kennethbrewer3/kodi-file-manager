@@ -1,3 +1,5 @@
+admin:
+  - clearAllData:
 example:
   - hello:
 library:
@@ -7,7 +9,10 @@ library:
   - readTextFile:
   - writeTextFile:
 nfo:
+  - importFromTvdbUrl:
   - importNfo:
+  - importNfoContent:
+  - importNfoBatch:
   - listTvShows:
   - listEpisodes:
   - getTvShowDetail:
@@ -15,14 +20,59 @@ nfo:
   - updateTvShow:
   - updateEpisode:
   - listMovies:
+  - listMusicVideos:
+  - listMovieIdsWithPoster:
+  - getMoviePosterImage:
+  - listMusicVideoIdsWithPoster:
+  - getMusicVideoPosterImage:
+  - getMusicVideoDetail:
+  - updateMusicVideo:
+  - listAlbums:
+  - listAlbumIdsWithPoster:
+  - getAlbumPosterImage:
+  - getAlbumDetail:
+  - updateAlbum:
+  - replaceAlbumArtistCredits:
+  - listArtists:
+  - listArtistIdsWithPoster:
+  - getArtistPosterImage:
+  - getArtistDetail:
+  - updateArtist:
+  - listTvShowIdsWithPoster:
+  - getTvShowPosterImage:
+  - listEpisodeIdsWithImage:
+  - getEpisodeImage:
+  - getSeasonPosterImage:
+  - listSeasonNumbersWithPoster:
+  - setMediaImageFromUrl:
+  - uploadMediaImage:
   - getMovieDetail:
   - updateMovie:
+  - replaceRatings:
+  - replaceExternalIds:
+  - replaceNamedSeasons:
+  - replaceCredits:
+  - replaceArtwork:
   - exportNfo:
   - restoreNfo:
   - previewNfoXml:
   - searchPeople:
+person:
+  - search:
+  - create:
+  - updateName:
+  - getDetail:
+  - getImage:
+  - setImageFromUrl:
+  - uploadImage:
+  - refreshImage:
 subtitle:
   - importSrt:
+  - importSrtContent:
+  - importSrtBatch:
   - getTrack:
+  - createTrack:
   - saveCues:
   - exportSrt:
+  - previewSrt:
+  - importFromUrl:

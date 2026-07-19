@@ -57,14 +57,15 @@ class _LibraryBrowserScreenState extends State<LibraryBrowserScreen> {
   }
 
   Future<void> _addRoot() async {
-    final nameController = TextEditingController();
-    final pathController = TextEditingController();
+    final nameController = TextEditingController(text: 'Media');
+    final pathController = TextEditingController(text: '/media');
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Add library root'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextField(
               controller: nameController,
@@ -74,6 +75,8 @@ class _LibraryBrowserScreenState extends State<LibraryBrowserScreen> {
               controller: pathController,
               decoration: const InputDecoration(
                 labelText: 'Absolute path on server',
+                helperText:
+                    'Docker: use /media (host path from MEDIA_PATH in .env)',
               ),
             ),
           ],

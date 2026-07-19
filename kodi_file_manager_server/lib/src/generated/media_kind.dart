@@ -14,7 +14,10 @@ import 'package:serverpod/serverpod.dart' as _i1;
 enum MediaKind implements _i1.SerializableModel {
   tvShow,
   episode,
-  movie;
+  movie,
+  musicVideo,
+  album,
+  artist;
 
   static MediaKind fromJson(int index) {
     switch (index) {
@@ -24,6 +27,12 @@ enum MediaKind implements _i1.SerializableModel {
         return episode;
       case 2:
         return movie;
+      case 3:
+        return musicVideo;
+      case 4:
+        return album;
+      case 5:
+        return artist;
       default:
         throw ArgumentError(
             'Value "$index" cannot be converted to "MediaKind"');

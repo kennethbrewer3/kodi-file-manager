@@ -1,0 +1,12 @@
+.dart_tool/
+.build/
+build/
+.idea/
+.vscode/
+**/.git/
+android/
+ios/
+linux/
+macos/
+windows/
+*.md

@@ -26,6 +26,8 @@ abstract class Artwork implements _i1.SerializableModel {
     this.colors,
     this.spoof,
     this.cache,
+    this.localImagePath,
+    this.imageContentType,
     int? sortOrder,
   }) : sortOrder = sortOrder ?? 0;
 
@@ -42,6 +44,8 @@ abstract class Artwork implements _i1.SerializableModel {
     String? colors,
     String? spoof,
     String? cache,
+    String? localImagePath,
+    String? imageContentType,
     int? sortOrder,
   }) = _ArtworkImpl;
 
@@ -60,6 +64,8 @@ abstract class Artwork implements _i1.SerializableModel {
       colors: jsonSerialization['colors'] as String?,
       spoof: jsonSerialization['spoof'] as String?,
       cache: jsonSerialization['cache'] as String?,
+      localImagePath: jsonSerialization['localImagePath'] as String?,
+      imageContentType: jsonSerialization['imageContentType'] as String?,
       sortOrder: jsonSerialization['sortOrder'] as int,
     );
   }
@@ -91,6 +97,10 @@ abstract class Artwork implements _i1.SerializableModel {
 
   String? cache;
 
+  String? localImagePath;
+
+  String? imageContentType;
+
   int sortOrder;
 
   Artwork copyWith({
@@ -106,6 +116,8 @@ abstract class Artwork implements _i1.SerializableModel {
     String? colors,
     String? spoof,
     String? cache,
+    String? localImagePath,
+    String? imageContentType,
     int? sortOrder,
   });
   @override
@@ -123,6 +135,8 @@ abstract class Artwork implements _i1.SerializableModel {
       if (colors != null) 'colors': colors,
       if (spoof != null) 'spoof': spoof,
       if (cache != null) 'cache': cache,
+      if (localImagePath != null) 'localImagePath': localImagePath,
+      if (imageContentType != null) 'imageContentType': imageContentType,
       'sortOrder': sortOrder,
     };
   }
@@ -149,6 +163,8 @@ class _ArtworkImpl extends Artwork {
     String? colors,
     String? spoof,
     String? cache,
+    String? localImagePath,
+    String? imageContentType,
     int? sortOrder,
   }) : super._(
           id: id,
@@ -163,6 +179,8 @@ class _ArtworkImpl extends Artwork {
           colors: colors,
           spoof: spoof,
           cache: cache,
+          localImagePath: localImagePath,
+          imageContentType: imageContentType,
           sortOrder: sortOrder,
         );
 
@@ -180,6 +198,8 @@ class _ArtworkImpl extends Artwork {
     Object? colors = _Undefined,
     Object? spoof = _Undefined,
     Object? cache = _Undefined,
+    Object? localImagePath = _Undefined,
+    Object? imageContentType = _Undefined,
     int? sortOrder,
   }) {
     return Artwork(
@@ -195,6 +215,11 @@ class _ArtworkImpl extends Artwork {
       colors: colors is String? ? colors : this.colors,
       spoof: spoof is String? ? spoof : this.spoof,
       cache: cache is String? ? cache : this.cache,
+      localImagePath:
+          localImagePath is String? ? localImagePath : this.localImagePath,
+      imageContentType: imageContentType is String?
+          ? imageContentType
+          : this.imageContentType,
       sortOrder: sortOrder ?? this.sortOrder,
     );
   }

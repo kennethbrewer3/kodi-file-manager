@@ -1,0 +1,30 @@
+class: Album
+table: album
+fields:
+  title: String
+  genres: List<String>?
+  styles: List<String>?
+  moods: List<String>?
+  themes: List<String>?
+  compilation: bool, default=false
+  boxset: bool, default=false
+  review: String?
+  albumType: String?
+  releaseDate: DateTime?
+  label: String?
+  rating: double?
+  ratingMax: double?
+  userrating: double?
+  userratingMax: double?
+  votes: int?
+  year: int?
+  musicBrainzAlbumId: String?
+  nfoPath: String?
+  directoryPath: String?
+  createdAt: DateTime
+  updatedAt: DateTime
+indexes:
+  album_title_idx:
+    fields: title
+  album_nfo_path_idx:
+    fields: nfoPath

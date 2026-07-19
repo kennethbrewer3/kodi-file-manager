@@ -1,0 +1,6 @@
+.env
+media/**
+!media/.gitkeep
+**/.dart_tool/
+**/build/
+.DS_Store

@@ -16,14 +16,17 @@ abstract class TvShow extends _i1.TableRow
   TvShow._({
     int? id,
     required this.title,
+    this.sortTitle,
     this.originalTitle,
     this.showTitle,
     this.plot,
     this.outline,
     this.tagline,
     this.mpaa,
+    this.certification,
     this.studio,
     this.genres,
+    this.tags,
     this.premiered,
     this.year,
     this.status,
@@ -52,14 +55,17 @@ abstract class TvShow extends _i1.TableRow
   factory TvShow({
     int? id,
     required String title,
+    String? sortTitle,
     String? originalTitle,
     String? showTitle,
     String? plot,
     String? outline,
     String? tagline,
     String? mpaa,
+    String? certification,
     String? studio,
     List<String>? genres,
+    List<String>? tags,
     DateTime? premiered,
     int? year,
     String? status,
@@ -89,14 +95,19 @@ abstract class TvShow extends _i1.TableRow
     return TvShow(
       id: jsonSerialization['id'] as int?,
       title: jsonSerialization['title'] as String,
+      sortTitle: jsonSerialization['sortTitle'] as String?,
       originalTitle: jsonSerialization['originalTitle'] as String?,
       showTitle: jsonSerialization['showTitle'] as String?,
       plot: jsonSerialization['plot'] as String?,
       outline: jsonSerialization['outline'] as String?,
       tagline: jsonSerialization['tagline'] as String?,
       mpaa: jsonSerialization['mpaa'] as String?,
+      certification: jsonSerialization['certification'] as String?,
       studio: jsonSerialization['studio'] as String?,
       genres: (jsonSerialization['genres'] as List?)
+          ?.map((e) => e as String)
+          .toList(),
+      tags: (jsonSerialization['tags'] as List?)
           ?.map((e) => e as String)
           .toList(),
       premiered: jsonSerialization['premiered'] == null
@@ -141,6 +152,8 @@ abstract class TvShow extends _i1.TableRow
 
   String title;
 
+  String? sortTitle;
+
   String? originalTitle;
 
   String? showTitle;
@@ -153,9 +166,13 @@ abstract class TvShow extends _i1.TableRow
 
   String? mpaa;
 
+  String? certification;
+
   String? studio;
 
   List<String>? genres;
+
+  List<String>? tags;
 
   DateTime? premiered;
 
@@ -209,14 +226,17 @@ abstract class TvShow extends _i1.TableRow
   TvShow copyWith({
     int? id,
     String? title,
+    String? sortTitle,
     String? originalTitle,
     String? showTitle,
     String? plot,
     String? outline,
     String? tagline,
     String? mpaa,
+    String? certification,
     String? studio,
     List<String>? genres,
+    List<String>? tags,
     DateTime? premiered,
     int? year,
     String? status,
@@ -246,14 +266,17 @@ abstract class TvShow extends _i1.TableRow
     return {
       if (id != null) 'id': id,
       'title': title,
+      if (sortTitle != null) 'sortTitle': sortTitle,
       if (originalTitle != null) 'originalTitle': originalTitle,
       if (showTitle != null) 'showTitle': showTitle,
       if (plot != null) 'plot': plot,
       if (outline != null) 'outline': outline,
       if (tagline != null) 'tagline': tagline,
       if (mpaa != null) 'mpaa': mpaa,
+      if (certification != null) 'certification': certification,
       if (studio != null) 'studio': studio,
       if (genres != null) 'genres': genres?.toJson(),
+      if (tags != null) 'tags': tags?.toJson(),
       if (premiered != null) 'premiered': premiered?.toJson(),
       if (year != null) 'year': year,
       if (status != null) 'status': status,
@@ -285,14 +308,17 @@ abstract class TvShow extends _i1.TableRow
     return {
       if (id != null) 'id': id,
       'title': title,
+      if (sortTitle != null) 'sortTitle': sortTitle,
       if (originalTitle != null) 'originalTitle': originalTitle,
       if (showTitle != null) 'showTitle': showTitle,
       if (plot != null) 'plot': plot,
       if (outline != null) 'outline': outline,
       if (tagline != null) 'tagline': tagline,
       if (mpaa != null) 'mpaa': mpaa,
+      if (certification != null) 'certification': certification,
       if (studio != null) 'studio': studio,
       if (genres != null) 'genres': genres?.toJson(),
+      if (tags != null) 'tags': tags?.toJson(),
       if (premiered != null) 'premiered': premiered?.toJson(),
       if (year != null) 'year': year,
       if (status != null) 'status': status,
@@ -355,14 +381,17 @@ class _TvShowImpl extends TvShow {
   _TvShowImpl({
     int? id,
     required String title,
+    String? sortTitle,
     String? originalTitle,
     String? showTitle,
     String? plot,
     String? outline,
     String? tagline,
     String? mpaa,
+    String? certification,
     String? studio,
     List<String>? genres,
+    List<String>? tags,
     DateTime? premiered,
     int? year,
     String? status,
@@ -389,14 +418,17 @@ class _TvShowImpl extends TvShow {
   }) : super._(
           id: id,
           title: title,
+          sortTitle: sortTitle,
           originalTitle: originalTitle,
           showTitle: showTitle,
           plot: plot,
           outline: outline,
           tagline: tagline,
           mpaa: mpaa,
+          certification: certification,
           studio: studio,
           genres: genres,
+          tags: tags,
           premiered: premiered,
           year: year,
           status: status,
@@ -426,14 +458,17 @@ class _TvShowImpl extends TvShow {
   TvShow copyWith({
     Object? id = _Undefined,
     String? title,
+    Object? sortTitle = _Undefined,
     Object? originalTitle = _Undefined,
     Object? showTitle = _Undefined,
     Object? plot = _Undefined,
     Object? outline = _Undefined,
     Object? tagline = _Undefined,
     Object? mpaa = _Undefined,
+    Object? certification = _Undefined,
     Object? studio = _Undefined,
     Object? genres = _Undefined,
+    Object? tags = _Undefined,
     Object? premiered = _Undefined,
     Object? year = _Undefined,
     Object? status = _Undefined,
@@ -461,6 +496,7 @@ class _TvShowImpl extends TvShow {
     return TvShow(
       id: id is int? ? id : this.id,
       title: title ?? this.title,
+      sortTitle: sortTitle is String? ? sortTitle : this.sortTitle,
       originalTitle:
           originalTitle is String? ? originalTitle : this.originalTitle,
       showTitle: showTitle is String? ? showTitle : this.showTitle,
@@ -468,10 +504,13 @@ class _TvShowImpl extends TvShow {
       outline: outline is String? ? outline : this.outline,
       tagline: tagline is String? ? tagline : this.tagline,
       mpaa: mpaa is String? ? mpaa : this.mpaa,
+      certification:
+          certification is String? ? certification : this.certification,
       studio: studio is String? ? studio : this.studio,
       genres: genres is List<String>?
           ? genres
           : this.genres?.map((e0) => e0).toList(),
+      tags: tags is List<String>? ? tags : this.tags?.map((e0) => e0).toList(),
       premiered: premiered is DateTime? ? premiered : this.premiered,
       year: year is int? ? year : this.year,
       status: status is String? ? status : this.status,
@@ -510,6 +549,10 @@ class TvShowTable extends _i1.Table {
       'title',
       this,
     );
+    sortTitle = _i1.ColumnString(
+      'sortTitle',
+      this,
+    );
     originalTitle = _i1.ColumnString(
       'originalTitle',
       this,
@@ -534,12 +577,20 @@ class TvShowTable extends _i1.Table {
       'mpaa',
       this,
     );
+    certification = _i1.ColumnString(
+      'certification',
+      this,
+    );
     studio = _i1.ColumnString(
       'studio',
       this,
     );
     genres = _i1.ColumnSerializable(
       'genres',
+      this,
+    );
+    tags = _i1.ColumnSerializable(
+      'tags',
       this,
     );
     premiered = _i1.ColumnDateTime(
@@ -638,6 +689,8 @@ class TvShowTable extends _i1.Table {
 
   late final _i1.ColumnString title;
 
+  late final _i1.ColumnString sortTitle;
+
   late final _i1.ColumnString originalTitle;
 
   late final _i1.ColumnString showTitle;
@@ -650,9 +703,13 @@ class TvShowTable extends _i1.Table {
 
   late final _i1.ColumnString mpaa;
 
+  late final _i1.ColumnString certification;
+
   late final _i1.ColumnString studio;
 
   late final _i1.ColumnSerializable genres;
+
+  late final _i1.ColumnSerializable tags;
 
   late final _i1.ColumnDateTime premiered;
 
@@ -704,14 +761,17 @@ class TvShowTable extends _i1.Table {
   List<_i1.Column> get columns => [
         id,
         title,
+        sortTitle,
         originalTitle,
         showTitle,
         plot,
         outline,
         tagline,
         mpaa,
+        certification,
         studio,
         genres,
+        tags,
         premiered,
         year,
         status,

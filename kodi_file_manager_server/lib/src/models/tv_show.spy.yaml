@@ -2,14 +2,17 @@ class: TvShow
 table: tv_show
 fields:
   title: String
+  sortTitle: String?
   originalTitle: String?
   showTitle: String?
   plot: String?
   outline: String?
   tagline: String?
   mpaa: String?
+  certification: String?
   studio: String?
   genres: List<String>?
+  tags: List<String>?
   premiered: DateTime?
   year: int?
   status: String?

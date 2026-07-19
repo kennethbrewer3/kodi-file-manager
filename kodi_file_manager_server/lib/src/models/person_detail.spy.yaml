@@ -1,0 +1,5 @@
+class: PersonDetail
+fields:
+  person: Person
+  credits: List<PersonCreditSummary>
+  hasLocalImage: bool

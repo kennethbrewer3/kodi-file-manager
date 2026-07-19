@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kodi_file_manager_client/kodi_file_manager_client.dart';
 
 import '../main.dart';
+import '../widgets/media_poster.dart';
 import 'tv_show_detail_screen.dart';
 
 class TvShowsScreen extends StatefulWidget {
@@ -12,17 +13,26 @@ class TvShowsScreen extends StatefulWidget {
 }
 
 class _TvShowsScreenState extends State<TvShowsScreen> {
-  late Future<List<TvShow>> _future;
+  late Future<_TvShowsListData> _future;
 
   @override
   void initState() {
     super.initState();
-    _future = client.nfo.listTvShows();
+    _future = _load();
+  }
+
+  Future<_TvShowsListData> _load() async {
+    final shows = await client.nfo.listTvShows();
+    final posterIds = await client.nfo.listTvShowIdsWithPoster();
+    return _TvShowsListData(
+      shows: shows,
+      posterIds: posterIds.toSet(),
+    );
   }
 
   void _reload() {
     setState(() {
-      _future = client.nfo.listTvShows();
+      _future = _load();
     });
   }
 
@@ -35,7 +45,7 @@ class _TvShowsScreenState extends State<TvShowsScreen> {
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
         ],
       ),
-      body: FutureBuilder<List<TvShow>>(
+      body: FutureBuilder<_TvShowsListData>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -44,7 +54,8 @@ class _TvShowsScreenState extends State<TvShowsScreen> {
           if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
           }
-          final shows = snapshot.data ?? [];
+          final data = snapshot.data!;
+          final shows = data.shows;
           if (shows.isEmpty) {
             return const Center(
               child: Text('No shows imported yet. Use Library Browser.'),
@@ -55,6 +66,12 @@ class _TvShowsScreenState extends State<TvShowsScreen> {
             itemBuilder: (context, index) {
               final show = shows[index];
               return ListTile(
+                leading: MediaPoster(
+                  mediaId: show.id!,
+                  kind: MediaPosterKind.tvShow,
+                  hasLocalPoster: data.posterIds.contains(show.id),
+                  placeholderIcon: Icons.tv_outlined,
+                ),
                 title: Text(show.title),
                 subtitle: Text(
                   [
@@ -78,4 +95,14 @@ class _TvShowsScreenState extends State<TvShowsScreen> {
       ),
     );
   }
+}
+
+class _TvShowsListData {
+  const _TvShowsListData({
+    required this.shows,
+    required this.posterIds,
+  });
+
+  final List<TvShow> shows;
+  final Set<int> posterIds;
 }

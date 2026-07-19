@@ -1,0 +1,8 @@
+class: MusicVideoDetail
+fields:
+  musicVideo: MusicVideo
+  ratings: List<Rating>
+  artwork: List<Artwork>
+  externalIds: List<ExternalId>
+  credits: List<CreditWithPerson>
+  nfoSnapshot: NfoSnapshot?

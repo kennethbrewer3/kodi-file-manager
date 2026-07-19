@@ -1,0 +1,7 @@
+class: AlbumDetail
+fields:
+  album: Album
+  artistCredits: List<AlbumArtistCredit>
+  artwork: List<Artwork>
+  externalIds: List<ExternalId>
+  nfoSnapshot: NfoSnapshot?

@@ -15,14 +15,20 @@ abstract class Movie extends _i1.TableRow implements _i1.ProtocolSerialization {
   Movie._({
     int? id,
     required this.title,
+    this.sortTitle,
     this.originalTitle,
     this.plot,
     this.outline,
     this.tagline,
     this.mpaa,
+    this.certification,
     this.studio,
     this.genres,
     this.countries,
+    this.tags,
+    this.setName,
+    this.setOverview,
+    this.setTmdbId,
     this.premiered,
     this.year,
     this.status,
@@ -56,14 +62,20 @@ abstract class Movie extends _i1.TableRow implements _i1.ProtocolSerialization {
   factory Movie({
     int? id,
     required String title,
+    String? sortTitle,
     String? originalTitle,
     String? plot,
     String? outline,
     String? tagline,
     String? mpaa,
+    String? certification,
     String? studio,
     List<String>? genres,
     List<String>? countries,
+    List<String>? tags,
+    String? setName,
+    String? setOverview,
+    String? setTmdbId,
     DateTime? premiered,
     int? year,
     String? status,
@@ -98,11 +110,13 @@ abstract class Movie extends _i1.TableRow implements _i1.ProtocolSerialization {
     return Movie(
       id: jsonSerialization['id'] as int?,
       title: jsonSerialization['title'] as String,
+      sortTitle: jsonSerialization['sortTitle'] as String?,
       originalTitle: jsonSerialization['originalTitle'] as String?,
       plot: jsonSerialization['plot'] as String?,
       outline: jsonSerialization['outline'] as String?,
       tagline: jsonSerialization['tagline'] as String?,
       mpaa: jsonSerialization['mpaa'] as String?,
+      certification: jsonSerialization['certification'] as String?,
       studio: jsonSerialization['studio'] as String?,
       genres: (jsonSerialization['genres'] as List?)
           ?.map((e) => e as String)
@@ -110,6 +124,12 @@ abstract class Movie extends _i1.TableRow implements _i1.ProtocolSerialization {
       countries: (jsonSerialization['countries'] as List?)
           ?.map((e) => e as String)
           .toList(),
+      tags: (jsonSerialization['tags'] as List?)
+          ?.map((e) => e as String)
+          .toList(),
+      setName: jsonSerialization['setName'] as String?,
+      setOverview: jsonSerialization['setOverview'] as String?,
+      setTmdbId: jsonSerialization['setTmdbId'] as String?,
       premiered: jsonSerialization['premiered'] == null
           ? null
           : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['premiered']),
@@ -157,6 +177,8 @@ abstract class Movie extends _i1.TableRow implements _i1.ProtocolSerialization {
 
   String title;
 
+  String? sortTitle;
+
   String? originalTitle;
 
   String? plot;
@@ -167,11 +189,21 @@ abstract class Movie extends _i1.TableRow implements _i1.ProtocolSerialization {
 
   String? mpaa;
 
+  String? certification;
+
   String? studio;
 
   List<String>? genres;
 
   List<String>? countries;
+
+  List<String>? tags;
+
+  String? setName;
+
+  String? setOverview;
+
+  String? setTmdbId;
 
   DateTime? premiered;
 
@@ -235,14 +267,20 @@ abstract class Movie extends _i1.TableRow implements _i1.ProtocolSerialization {
   Movie copyWith({
     int? id,
     String? title,
+    String? sortTitle,
     String? originalTitle,
     String? plot,
     String? outline,
     String? tagline,
     String? mpaa,
+    String? certification,
     String? studio,
     List<String>? genres,
     List<String>? countries,
+    List<String>? tags,
+    String? setName,
+    String? setOverview,
+    String? setTmdbId,
     DateTime? premiered,
     int? year,
     String? status,
@@ -277,14 +315,20 @@ abstract class Movie extends _i1.TableRow implements _i1.ProtocolSerialization {
     return {
       if (id != null) 'id': id,
       'title': title,
+      if (sortTitle != null) 'sortTitle': sortTitle,
       if (originalTitle != null) 'originalTitle': originalTitle,
       if (plot != null) 'plot': plot,
       if (outline != null) 'outline': outline,
       if (tagline != null) 'tagline': tagline,
       if (mpaa != null) 'mpaa': mpaa,
+      if (certification != null) 'certification': certification,
       if (studio != null) 'studio': studio,
       if (genres != null) 'genres': genres?.toJson(),
       if (countries != null) 'countries': countries?.toJson(),
+      if (tags != null) 'tags': tags?.toJson(),
+      if (setName != null) 'setName': setName,
+      if (setOverview != null) 'setOverview': setOverview,
+      if (setTmdbId != null) 'setTmdbId': setTmdbId,
       if (premiered != null) 'premiered': premiered?.toJson(),
       if (year != null) 'year': year,
       if (status != null) 'status': status,
@@ -321,14 +365,20 @@ abstract class Movie extends _i1.TableRow implements _i1.ProtocolSerialization {
     return {
       if (id != null) 'id': id,
       'title': title,
+      if (sortTitle != null) 'sortTitle': sortTitle,
       if (originalTitle != null) 'originalTitle': originalTitle,
       if (plot != null) 'plot': plot,
       if (outline != null) 'outline': outline,
       if (tagline != null) 'tagline': tagline,
       if (mpaa != null) 'mpaa': mpaa,
+      if (certification != null) 'certification': certification,
       if (studio != null) 'studio': studio,
       if (genres != null) 'genres': genres?.toJson(),
       if (countries != null) 'countries': countries?.toJson(),
+      if (tags != null) 'tags': tags?.toJson(),
+      if (setName != null) 'setName': setName,
+      if (setOverview != null) 'setOverview': setOverview,
+      if (setTmdbId != null) 'setTmdbId': setTmdbId,
       if (premiered != null) 'premiered': premiered?.toJson(),
       if (year != null) 'year': year,
       if (status != null) 'status': status,
@@ -396,14 +446,20 @@ class _MovieImpl extends Movie {
   _MovieImpl({
     int? id,
     required String title,
+    String? sortTitle,
     String? originalTitle,
     String? plot,
     String? outline,
     String? tagline,
     String? mpaa,
+    String? certification,
     String? studio,
     List<String>? genres,
     List<String>? countries,
+    List<String>? tags,
+    String? setName,
+    String? setOverview,
+    String? setTmdbId,
     DateTime? premiered,
     int? year,
     String? status,
@@ -435,14 +491,20 @@ class _MovieImpl extends Movie {
   }) : super._(
           id: id,
           title: title,
+          sortTitle: sortTitle,
           originalTitle: originalTitle,
           plot: plot,
           outline: outline,
           tagline: tagline,
           mpaa: mpaa,
+          certification: certification,
           studio: studio,
           genres: genres,
           countries: countries,
+          tags: tags,
+          setName: setName,
+          setOverview: setOverview,
+          setTmdbId: setTmdbId,
           premiered: premiered,
           year: year,
           status: status,
@@ -477,14 +539,20 @@ class _MovieImpl extends Movie {
   Movie copyWith({
     Object? id = _Undefined,
     String? title,
+    Object? sortTitle = _Undefined,
     Object? originalTitle = _Undefined,
     Object? plot = _Undefined,
     Object? outline = _Undefined,
     Object? tagline = _Undefined,
     Object? mpaa = _Undefined,
+    Object? certification = _Undefined,
     Object? studio = _Undefined,
     Object? genres = _Undefined,
     Object? countries = _Undefined,
+    Object? tags = _Undefined,
+    Object? setName = _Undefined,
+    Object? setOverview = _Undefined,
+    Object? setTmdbId = _Undefined,
     Object? premiered = _Undefined,
     Object? year = _Undefined,
     Object? status = _Undefined,
@@ -517,12 +585,15 @@ class _MovieImpl extends Movie {
     return Movie(
       id: id is int? ? id : this.id,
       title: title ?? this.title,
+      sortTitle: sortTitle is String? ? sortTitle : this.sortTitle,
       originalTitle:
           originalTitle is String? ? originalTitle : this.originalTitle,
       plot: plot is String? ? plot : this.plot,
       outline: outline is String? ? outline : this.outline,
       tagline: tagline is String? ? tagline : this.tagline,
       mpaa: mpaa is String? ? mpaa : this.mpaa,
+      certification:
+          certification is String? ? certification : this.certification,
       studio: studio is String? ? studio : this.studio,
       genres: genres is List<String>?
           ? genres
@@ -530,6 +601,10 @@ class _MovieImpl extends Movie {
       countries: countries is List<String>?
           ? countries
           : this.countries?.map((e0) => e0).toList(),
+      tags: tags is List<String>? ? tags : this.tags?.map((e0) => e0).toList(),
+      setName: setName is String? ? setName : this.setName,
+      setOverview: setOverview is String? ? setOverview : this.setOverview,
+      setTmdbId: setTmdbId is String? ? setTmdbId : this.setTmdbId,
       premiered: premiered is DateTime? ? premiered : this.premiered,
       year: year is int? ? year : this.year,
       status: status is String? ? status : this.status,
@@ -574,6 +649,10 @@ class MovieTable extends _i1.Table {
       'title',
       this,
     );
+    sortTitle = _i1.ColumnString(
+      'sortTitle',
+      this,
+    );
     originalTitle = _i1.ColumnString(
       'originalTitle',
       this,
@@ -594,6 +673,10 @@ class MovieTable extends _i1.Table {
       'mpaa',
       this,
     );
+    certification = _i1.ColumnString(
+      'certification',
+      this,
+    );
     studio = _i1.ColumnString(
       'studio',
       this,
@@ -604,6 +687,22 @@ class MovieTable extends _i1.Table {
     );
     countries = _i1.ColumnSerializable(
       'countries',
+      this,
+    );
+    tags = _i1.ColumnSerializable(
+      'tags',
+      this,
+    );
+    setName = _i1.ColumnString(
+      'setName',
+      this,
+    );
+    setOverview = _i1.ColumnString(
+      'setOverview',
+      this,
+    );
+    setTmdbId = _i1.ColumnString(
+      'setTmdbId',
       this,
     );
     premiered = _i1.ColumnDateTime(
@@ -722,6 +821,8 @@ class MovieTable extends _i1.Table {
 
   late final _i1.ColumnString title;
 
+  late final _i1.ColumnString sortTitle;
+
   late final _i1.ColumnString originalTitle;
 
   late final _i1.ColumnString plot;
@@ -732,11 +833,21 @@ class MovieTable extends _i1.Table {
 
   late final _i1.ColumnString mpaa;
 
+  late final _i1.ColumnString certification;
+
   late final _i1.ColumnString studio;
 
   late final _i1.ColumnSerializable genres;
 
   late final _i1.ColumnSerializable countries;
+
+  late final _i1.ColumnSerializable tags;
+
+  late final _i1.ColumnString setName;
+
+  late final _i1.ColumnString setOverview;
+
+  late final _i1.ColumnString setTmdbId;
 
   late final _i1.ColumnDateTime premiered;
 
@@ -798,14 +909,20 @@ class MovieTable extends _i1.Table {
   List<_i1.Column> get columns => [
         id,
         title,
+        sortTitle,
         originalTitle,
         plot,
         outline,
         tagline,
         mpaa,
+        certification,
         studio,
         genres,
         countries,
+        tags,
+        setName,
+        setOverview,
+        setTmdbId,
         premiered,
         year,
         status,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kodi_file_manager_client/kodi_file_manager_client.dart';
 
 import '../main.dart';
+import '../widgets/movie_poster.dart';
 import 'movie_detail_screen.dart';
 
 class MoviesScreen extends StatefulWidget {
@@ -12,17 +13,26 @@ class MoviesScreen extends StatefulWidget {
 }
 
 class _MoviesScreenState extends State<MoviesScreen> {
-  late Future<List<Movie>> _future;
+  late Future<_MoviesListData> _future;
 
   @override
   void initState() {
     super.initState();
-    _future = client.nfo.listMovies();
+    _future = _load();
+  }
+
+  Future<_MoviesListData> _load() async {
+    final movies = await client.nfo.listMovies();
+    final posterIds = await client.nfo.listMovieIdsWithPoster();
+    return _MoviesListData(
+      movies: movies,
+      posterIds: posterIds.toSet(),
+    );
   }
 
   void _reload() {
     setState(() {
-      _future = client.nfo.listMovies();
+      _future = _load();
     });
   }
 
@@ -35,7 +45,7 @@ class _MoviesScreenState extends State<MoviesScreen> {
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
         ],
       ),
-      body: FutureBuilder<List<Movie>>(
+      body: FutureBuilder<_MoviesListData>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -44,7 +54,8 @@ class _MoviesScreenState extends State<MoviesScreen> {
           if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
           }
-          final movies = snapshot.data ?? [];
+          final data = snapshot.data!;
+          final movies = data.movies;
           if (movies.isEmpty) {
             return const Center(
               child: Text('No movies imported yet. Use Library Browser.'),
@@ -55,6 +66,10 @@ class _MoviesScreenState extends State<MoviesScreen> {
             itemBuilder: (context, index) {
               final movie = movies[index];
               return ListTile(
+                leading: MoviePoster(
+                  movieId: movie.id!,
+                  hasLocalPoster: data.posterIds.contains(movie.id),
+                ),
                 title: Text(movie.title),
                 subtitle: Text(
                   [
@@ -78,4 +93,14 @@ class _MoviesScreenState extends State<MoviesScreen> {
       ),
     );
   }
+}
+
+class _MoviesListData {
+  const _MoviesListData({
+    required this.movies,
+    required this.posterIds,
+  });
+
+  final List<Movie> movies;
+  final Set<int> posterIds;
 }

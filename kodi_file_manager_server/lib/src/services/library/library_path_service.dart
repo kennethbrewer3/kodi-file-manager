@@ -5,11 +5,38 @@ import 'package:path/path.dart' as p;
 import 'package:serverpod/serverpod.dart';
 
 class LibraryPathService {
-  Future<List<LibraryRoot>> listRoots(Session session) {
+  /// Path where docker-compose mounts the host `./media` directory.
+  static const dockerMediaMount = '/media';
+
+  Future<List<LibraryRoot>> listRoots(Session session) async {
+    await ensureDefaultMediaRoot(session);
     return LibraryRoot.db.find(
       session,
       where: (t) => t.enabled.equals(true),
       orderBy: (t) => t.name,
+    );
+  }
+
+  /// Ensures a default `/media` library root exists when that mount is present.
+  Future<LibraryRoot?> ensureDefaultMediaRoot(Session session) async {
+    final mediaDir = Directory(dockerMediaMount);
+    if (!await mediaDir.exists()) return null;
+
+    final existing = await LibraryRoot.db.findFirstRow(
+      session,
+      where: (t) => t.path.equals(dockerMediaMount),
+    );
+    if (existing != null) return existing;
+
+    return LibraryRoot.db.insertRow(
+      session,
+      LibraryRoot(
+        name: 'Media',
+        path: dockerMediaMount,
+        label: 'Docker compose ./media mount',
+        enabled: true,
+        createdAt: DateTime.now().toUtc(),
+      ),
     );
   }
 
@@ -19,23 +46,27 @@ class LibraryPathService {
     required String path,
     String? label,
   }) async {
-    final normalized = p.normalize(path);
-    final dir = Directory(normalized);
+    final resolved = await resolveLibraryPath(path);
+    final dir = Directory(resolved);
     if (!await dir.exists()) {
+      final dockerHint = await Directory(dockerMediaMount).exists()
+          ? ' When using Docker Compose, use $dockerMediaMount '
+              '(host ./media is mounted there).'
+          : '';
       throw AppException(
-        message: 'Library root path does not exist',
-        details: normalized,
+        message: 'Library root path does not exist on the server.$dockerHint',
+        details: 'Requested: ${p.normalize(path)}; resolved: $resolved',
       );
     }
 
     final existing = await LibraryRoot.db.findFirstRow(
       session,
-      where: (t) => t.path.equals(normalized),
+      where: (t) => t.path.equals(resolved),
     );
     if (existing != null) {
       throw AppException(
         message: 'Library root already exists',
-        details: normalized,
+        details: resolved,
       );
     }
 
@@ -43,12 +74,44 @@ class LibraryPathService {
       session,
       LibraryRoot(
         name: name,
-        path: normalized,
+        path: resolved,
         label: label,
         enabled: true,
         createdAt: DateTime.now().toUtc(),
       ),
     );
+  }
+
+  /// Maps host paths like `/Users/.../media` to the container mount `/media`
+  /// when that mount exists.
+  Future<String> resolveLibraryPath(String path) async {
+    final normalized = p.normalize(path.trim());
+    if (await Directory(normalized).exists()) {
+      return normalized;
+    }
+
+    final mediaMount = Directory(dockerMediaMount);
+    if (!await mediaMount.exists()) {
+      return normalized;
+    }
+
+    if (normalized == 'media' ||
+        normalized == dockerMediaMount ||
+        normalized.endsWith('${p.separator}media')) {
+      return dockerMediaMount;
+    }
+
+    final marker = '${p.separator}media${p.separator}';
+    final idx = normalized.lastIndexOf(marker);
+    if (idx >= 0) {
+      final relative = normalized.substring(idx + marker.length);
+      final mapped = p.normalize(p.join(dockerMediaMount, relative));
+      if (await Directory(mapped).exists() || await File(mapped).exists()) {
+        return mapped;
+      }
+    }
+
+    return normalized;
   }
 
   Future<void> ensureAllowedPath(Session session, String filePath) async {

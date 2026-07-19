@@ -1,0 +1,48 @@
+class: MusicVideo
+table: music_video
+fields:
+  title: String
+  sortTitle: String?
+  artists: List<String>?
+  album: String?
+  track: int?
+  plot: String?
+  outline: String?
+  tagline: String?
+  mpaa: String?
+  certification: String?
+  genres: List<String>?
+  tags: List<String>?
+  year: int?
+  status: String?
+  runtime: int?
+  userrating: double?
+  top250: int?
+  playcount: int?
+  lastPlayed: DateTime?
+  dateAdded: DateTime?
+  premiered: DateTime?
+  aired: DateTime?
+  trailer: String?
+  code: String?
+  kodiId: String?
+  nfoPath: String?
+  directoryPath: String?
+  videoPath: String?
+  videoCodec: String?
+  videoAspect: double?
+  videoWidth: int?
+  videoHeight: int?
+  durationInSeconds: int?
+  stereoMode: String?
+  audioCodec: String?
+  audioLanguage: String?
+  audioChannels: int?
+  subtitleLanguage: String?
+  createdAt: DateTime
+  updatedAt: DateTime
+indexes:
+  music_video_title_idx:
+    fields: title
+  music_video_nfo_path_idx:
+    fields: nfoPath

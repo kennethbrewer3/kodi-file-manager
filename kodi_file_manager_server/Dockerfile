@@ -1,25 +1,37 @@
 FROM dart:3.3.0 AS build
 
 WORKDIR /app
-COPY . .
+COPY pubspec.yaml pubspec.lock ./
+RUN dart pub get
 
+COPY . .
 RUN dart pub get
 RUN dart compile exe bin/main.dart -o bin/server
 
-FROM alpine:latest
+FROM debian:bookworm-slim
 
-ENV runmode=production
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates curl \
+  && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY --from=build /app/bin/server /app/server
+COPY --from=build /app/config /app/config
+COPY --from=build /app/web /app/web
+COPY --from=build /app/migrations /app/migrations
+# Serverpod 2.x only allows development|staging|production modes.
+# Use docker.yaml as the development config inside the container.
+COPY config/docker.yaml /app/config/development.yaml
+COPY config/passwords.docker.yaml /app/config/passwords.yaml
+
+ENV runmode=development
 ENV serverid=default
 ENV logging=normal
 ENV role=monolith
-
-COPY --from=build /runtime/ /
-COPY --from=build /app/bin/server server
-COPY --from=build /app/config/ config/
-COPY --from=build /app/web/ web/
 
 EXPOSE 8080
 EXPOSE 8081
 EXPOSE 8082
 
-ENTRYPOINT ./server --mode=$runmode --server-id=$serverid --logging=$logging --role=$role
+ENTRYPOINT ["/app/server", "--mode", "development", "--server-id", "default", "--logging", "normal", "--role", "monolith", "--apply-migrations"]

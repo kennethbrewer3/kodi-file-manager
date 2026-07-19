@@ -32,6 +32,23 @@ extension NfoXmlElementX on XmlElement {
     return DateTime.tryParse(normalized);
   }
 
+  bool? boolOf(String name) {
+    final raw = textOf(name);
+    if (raw == null) return null;
+    switch (raw.toLowerCase()) {
+      case 'true':
+      case 'yes':
+      case '1':
+        return true;
+      case 'false':
+      case 'no':
+      case '0':
+        return false;
+      default:
+        return null;
+    }
+  }
+
   List<String> textsOf(String name) {
     return findElements(name)
         .map((e) => e.innerText.trim())

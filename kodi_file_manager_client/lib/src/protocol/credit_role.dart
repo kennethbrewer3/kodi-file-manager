@@ -14,7 +14,8 @@ import 'package:serverpod_client/serverpod_client.dart' as _i1;
 enum CreditRole implements _i1.SerializableModel {
   actor,
   director,
-  writer;
+  writer,
+  producer;
 
   static CreditRole fromJson(int index) {
     switch (index) {
@@ -24,6 +25,8 @@ enum CreditRole implements _i1.SerializableModel {
         return director;
       case 2:
         return writer;
+      case 3:
+        return producer;
       default:
         throw ArgumentError(
             'Value "$index" cannot be converted to "CreditRole"');

@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/theme_mode_button.dart';
+import 'admin_screen.dart';
+import 'albums_screen.dart';
+import 'artists_screen.dart';
+import 'import_nfo_screen.dart';
 import 'library_browser_screen.dart';
 import 'movies_screen.dart';
+import 'music_videos_screen.dart';
 import 'people_screen.dart';
 import 'tv_shows_screen.dart';
 
@@ -13,6 +19,9 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Kodi File Manager'),
+        actions: const [
+          ThemeModeButton(),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -34,9 +43,44 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           _HomeTile(
+            icon: Icons.music_video,
+            title: 'Music Videos',
+            subtitle:
+                'Browse imported music videos, edit metadata, export/restore NFO',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MusicVideosScreen()),
+            ),
+          ),
+          _HomeTile(
+            icon: Icons.album,
+            title: 'Albums',
+            subtitle: 'Browse imported albums, edit metadata, export/restore NFO',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AlbumsScreen()),
+            ),
+          ),
+          _HomeTile(
+            icon: Icons.mic,
+            title: 'Artists',
+            subtitle:
+                'Browse imported artists, edit metadata, export/restore NFO',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ArtistsScreen()),
+            ),
+          ),
+          _HomeTile(
+            icon: Icons.upload_file,
+            title: 'Import',
+            subtitle:
+                'Scrape TheTVDB URLs, or import .nfo / .srt files into the database',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ImportNfoScreen()),
+            ),
+          ),
+          _HomeTile(
             icon: Icons.folder_open,
             title: 'Library Browser',
-            subtitle: 'Configure roots and import .nfo / .srt files',
+            subtitle: 'Browse server media paths and import from disk',
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const LibraryBrowserScreen()),
             ),
@@ -47,6 +91,14 @@ class HomeScreen extends StatelessWidget {
             subtitle: 'Actors and crew stored in the database',
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const PeopleScreen()),
+            ),
+          ),
+          _HomeTile(
+            icon: Icons.admin_panel_settings,
+            title: 'Admin',
+            subtitle: 'Clear the database for clean import testing',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AdminScreen()),
             ),
           ),
         ],

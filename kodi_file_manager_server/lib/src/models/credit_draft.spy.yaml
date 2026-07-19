@@ -1,0 +1,7 @@
+class: CreditDraft
+fields:
+  personId: int?
+  personName: String
+  role: CreditRole
+  character: String?
+  sortOrder: int, default=0

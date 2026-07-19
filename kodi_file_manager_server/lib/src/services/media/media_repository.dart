@@ -1,10 +1,14 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:kodi_file_manager_server/src/generated/protocol.dart';
+import 'package:kodi_file_manager_server/src/services/artwork/artwork_image_service.dart';
 import 'package:kodi_file_manager_server/src/services/library/library_path_service.dart';
 import 'package:kodi_file_manager_server/src/services/nfo/nfo_parser.dart';
 import 'package:kodi_file_manager_server/src/services/nfo/nfo_writer.dart';
 import 'package:kodi_file_manager_server/src/services/nfo/parsed_nfo.dart';
+import 'package:kodi_file_manager_server/src/services/person/person_image_service.dart';
+import 'package:kodi_file_manager_server/src/services/srt/srt_download_service.dart';
 import 'package:kodi_file_manager_server/src/services/srt/srt_service.dart';
 import 'package:path/path.dart' as p;
 import 'package:serverpod/serverpod.dart';
@@ -14,31 +18,150 @@ class MediaRepository {
     NfoParser? nfoParser,
     NfoWriter? nfoWriter,
     SrtService? srtService,
+    SrtDownloadService? srtDownloadService,
     LibraryPathService? libraryPathService,
+    PersonImageService? personImageService,
+    ArtworkImageService? artworkImageService,
   })  : _nfoParser = nfoParser ?? NfoParser(),
         _nfoWriter = nfoWriter ?? NfoWriter(),
         _srtService = srtService ?? SrtService(),
-        _library = libraryPathService ?? LibraryPathService();
+        _srtDownload = srtDownloadService ?? SrtDownloadService(),
+        _library = libraryPathService ?? LibraryPathService(),
+        _personImages = personImageService ?? PersonImageService(),
+        _artworkImages = artworkImageService ?? ArtworkImageService();
 
   final NfoParser _nfoParser;
   final NfoWriter _nfoWriter;
   final SrtService _srtService;
+  final SrtDownloadService _srtDownload;
   final LibraryPathService _library;
+  final PersonImageService _personImages;
+  final ArtworkImageService _artworkImages;
 
   Future<ImportResult> importNfo(Session session, String nfoPath) async {
     final xml = await _library.readTextFile(session, nfoPath);
+    return importNfoContent(
+      session,
+      content: xml,
+      fileName: p.basename(nfoPath),
+      logicalPath: nfoPath,
+    );
+  }
+
+  /// Import NFO XML content without requiring the file on the server disk.
+  /// [logicalPath] is stored for later export; defaults to `/media/<fileName>`.
+  Future<ImportResult> importNfoContent(
+    Session session, {
+    required String content,
+    required String fileName,
+    String? logicalPath,
+  }) async {
+    final xml = content.trim();
+    if (xml.isEmpty) {
+      throw AppException(message: 'NFO content is empty', details: fileName);
+    }
+
+    final path = logicalPath ??
+        p.join(LibraryPathService.dockerMediaMount, p.basename(fileName));
     final rootType = _nfoParser.detectRootType(xml);
 
     switch (rootType) {
       case 'tvshow':
-        return _importTvShow(session, nfoPath, xml);
+        return _importTvShow(session, path, xml);
       case 'episodedetails':
-        return _importEpisode(session, nfoPath, xml);
+        return _importEpisode(session, path, xml);
       case 'movie':
-        return _importMovie(session, nfoPath, xml);
+        return _importMovie(session, path, xml);
+      case 'musicvideo':
+        return _importMusicVideo(session, path, xml);
+      case 'album':
+        return _importAlbum(session, path, xml);
+      case 'artist':
+        return _importArtist(session, path, xml);
       default:
         throw AppException(message: 'Unsupported NFO type', details: rootType);
     }
+  }
+
+  /// Bulk import NFO uploads. TV shows are processed before episodes.
+  Future<ImportBatchResult> importNfoBatch(
+    Session session,
+    List<NfoUpload> uploads,
+  ) async {
+    final prepared = <({NfoUpload upload, String rootType})>[];
+    final items = <ImportItemResult>[];
+
+    for (final upload in uploads) {
+      try {
+        final rootType = _nfoParser.detectRootType(upload.content);
+        prepared.add((upload: upload, rootType: rootType));
+      } catch (e) {
+        items.add(
+          ImportItemResult(
+            fileName: upload.fileName,
+            success: false,
+            error: '$e',
+          ),
+        );
+      }
+    }
+
+    int rank(String rootType) {
+      switch (rootType) {
+        case 'tvshow':
+          return 0;
+        case 'movie':
+          return 1;
+        case 'musicvideo':
+          return 1;
+        case 'album':
+          return 1;
+        case 'artist':
+          return 1;
+        case 'episodedetails':
+          return 2;
+        default:
+          return 3;
+      }
+    }
+
+    prepared.sort((a, b) => rank(a.rootType).compareTo(rank(b.rootType)));
+
+    var successCount = items.where((i) => i.success).length;
+    var failureCount = items.where((i) => !i.success).length;
+
+    for (final entry in prepared) {
+      try {
+        final result = await importNfoContent(
+          session,
+          content: entry.upload.content,
+          fileName: entry.upload.fileName,
+        );
+        items.add(
+          ImportItemResult(
+            fileName: entry.upload.fileName,
+            success: true,
+            result: result,
+          ),
+        );
+        successCount++;
+      } catch (e) {
+        items.add(
+          ImportItemResult(
+            fileName: entry.upload.fileName,
+            success: false,
+            error: '$e',
+          ),
+        );
+        failureCount++;
+      }
+    }
+
+    return ImportBatchResult(
+      items: items,
+      successCount: successCount,
+      failureCount: failureCount,
+    );
   }
 
   Future<ImportResult> _importTvShow(
@@ -57,14 +180,17 @@ class MediaRepository {
     final tvShow = TvShow(
       id: existing?.id,
       title: parsed.title,
+      sortTitle: parsed.sortTitle,
       originalTitle: parsed.originalTitle,
       showTitle: parsed.showTitle,
       plot: parsed.plot,
       outline: parsed.outline,
       tagline: parsed.tagline,
       mpaa: parsed.mpaa,
+      certification: parsed.certification,
       studio: parsed.studio,
       genres: parsed.genres,
+      tags: parsed.tags,
       premiered: parsed.premiered,
       year: parsed.year,
       status: parsed.status,
@@ -102,6 +228,12 @@ class MediaRepository {
       artwork: parsed.artwork,
       externalIds: parsed.externalIds,
       credits: parsed.credits,
+    );
+
+    await _artworkImages.ensureDownloadedForMedia(
+      session,
+      mediaKind: MediaKind.tvShow,
+      mediaId: saved.id!,
     );
 
     await NamedSeason.db.deleteWhere(
@@ -155,13 +287,16 @@ class MediaRepository {
       id: existing?.id,
       tvShowId: tvShow.id!,
       title: parsed.title,
+      sortTitle: parsed.sortTitle,
       showTitle: parsed.showTitle,
       plot: parsed.plot,
       outline: parsed.outline,
       tagline: parsed.tagline,
       mpaa: parsed.mpaa,
+      certification: parsed.certification,
       studio: parsed.studio,
       genres: parsed.genres,
+      tags: parsed.tags,
       season: parsed.season,
       episodeNumber: parsed.episodeNumber,
       displaySeason: parsed.displaySeason,
@@ -205,9 +340,15 @@ class MediaRepository {
       mediaKind: MediaKind.episode,
       mediaId: saved.id!,
       ratings: parsed.ratings,
-      artwork: parsed.artwork,
+      artwork: _episodeArtworkWithThumb(parsed),
       externalIds: parsed.externalIds,
       credits: parsed.credits,
+    );
+
+    await _artworkImages.ensureDownloadedForMedia(
+      session,
+      mediaKind: MediaKind.episode,
+      mediaId: saved.id!,
     );
 
     await _upsertSnapshot(
@@ -225,6 +366,27 @@ class MediaRepository {
       title: saved.title,
       created: existing == null,
     );
+  }
+
+  /// Episode top-level `<thumb>` is stored on the episode row; also persist it
+  /// as artwork so it can be downloaded like posters.
+  List<ParsedArtwork> _episodeArtworkWithThumb(ParsedEpisodeNfo parsed) {
+    final artwork = List<ParsedArtwork>.from(parsed.artwork);
+    final thumb = parsed.thumb?.trim();
+    if (thumb == null || thumb.isEmpty) return artwork;
+    if (!thumb.startsWith('http://') && !thumb.startsWith('https://')) {
+      return artwork;
+    }
+    if (artwork.any((a) => a.url.trim() == thumb)) return artwork;
+    artwork.insert(
+      0,
+      ParsedArtwork(
+        aspect: 'thumb',
+        url: thumb,
+        sortOrder: -1,
+      ),
+    );
+    return artwork;
   }
 
   Future<TvShow> _resolveTvShowForEpisode(
@@ -285,6 +447,11 @@ class MediaRepository {
     await Rating.db.deleteWhere(
       session,
       where: (t) => t.mediaKind.equals(mediaKind) & t.mediaId.equals(mediaId),
+    );
+    await _artworkImages.deleteLocalFiles(
+      session,
+      mediaKind: mediaKind,
+      mediaId: mediaId,
     );
     await Artwork.db.deleteWhere(
       session,
@@ -374,6 +541,8 @@ class MediaRepository {
         return CreditRole.director;
       case 'writer':
         return CreditRole.writer;
+      case 'producer':
+        return CreditRole.producer;
       default:
         return CreditRole.actor;
     }
@@ -389,24 +558,31 @@ class MediaRepository {
       where: (t) => t.name.equals(name),
     );
     final now = DateTime.now().toUtc();
+    late Person person;
     if (existing != null) {
       if (thumb != null && thumb.isNotEmpty && existing.thumb != thumb) {
         existing.thumb = thumb;
         existing.updatedAt = now;
-        return Person.db.updateRow(session, existing);
+        person = await Person.db.updateRow(session, existing);
+      } else {
+        person = existing;
       }
-      return existing;
+    } else {
+      person = await Person.db.insertRow(
+        session,
+        Person(
+          name: name,
+          thumb: thumb,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
     }
 
-    return Person.db.insertRow(
-      session,
-      Person(
-        name: name,
-        thumb: thumb,
-        createdAt: now,
-        updatedAt: now,
-      ),
-    );
+    if (thumb != null && thumb.trim().isNotEmpty) {
+      return _personImages.ensureDownloaded(session, person);
+    }
+    return person;
   }
 
   Future<void> _upsertSnapshot(
@@ -458,14 +634,20 @@ class MediaRepository {
     final movie = Movie(
       id: existing?.id,
       title: parsed.title,
+      sortTitle: parsed.sortTitle,
       originalTitle: parsed.originalTitle,
       plot: parsed.plot,
       outline: parsed.outline,
       tagline: parsed.tagline,
       mpaa: parsed.mpaa,
+      certification: parsed.certification,
       studio: parsed.studio,
       genres: parsed.genres,
       countries: parsed.countries,
+      tags: parsed.tags,
+      setName: parsed.setName,
+      setOverview: parsed.setOverview,
+      setTmdbId: parsed.setTmdbId,
       premiered: parsed.premiered,
       year: parsed.year,
       status: parsed.status,
@@ -510,6 +692,12 @@ class MediaRepository {
       credits: parsed.credits,
     );
 
+    await _artworkImages.ensureDownloadedForMedia(
+      session,
+      mediaKind: MediaKind.movie,
+      mediaId: saved.id!,
+    );
+
     await _upsertSnapshot(
       session,
       mediaKind: MediaKind.movie,
@@ -523,6 +711,318 @@ class MediaRepository {
       mediaId: saved.id!,
       nfoPath: nfoPath,
       title: saved.title,
+      created: existing == null,
+    );
+  }
+
+  Future<ImportResult> _importMusicVideo(
+    Session session,
+    String nfoPath,
+    String xml,
+  ) async {
+    final parsed = _nfoParser.parseMusicVideo(xml);
+    final now = DateTime.now().toUtc();
+
+    final existing = await MusicVideo.db.findFirstRow(
+      session,
+      where: (t) => t.nfoPath.equals(nfoPath),
+    );
+
+    final stream = parsed.streamDetails;
+    final musicVideo = MusicVideo(
+      id: existing?.id,
+      title: parsed.title,
+      sortTitle: parsed.sortTitle,
+      artists: parsed.artists.isEmpty ? null : parsed.artists,
+      album: parsed.album,
+      track: parsed.track,
+      plot: parsed.plot,
+      outline: parsed.outline,
+      tagline: parsed.tagline,
+      mpaa: parsed.mpaa,
+      certification: parsed.certification,
+      genres: parsed.genres.isEmpty ? null : parsed.genres,
+      tags: parsed.tags.isEmpty ? null : parsed.tags,
+      premiered: parsed.premiered,
+      year: parsed.year,
+      status: parsed.status,
+      runtime: parsed.runtime,
+      userrating: parsed.userrating,
+      top250: parsed.top250,
+      playcount: parsed.playcount,
+      lastPlayed: parsed.lastPlayed,
+      dateAdded: parsed.dateAdded,
+      trailer: parsed.trailer,
+      code: parsed.code,
+      aired: parsed.aired,
+      kodiId: parsed.kodiId,
+      nfoPath: nfoPath,
+      directoryPath: p.dirname(nfoPath),
+      videoPath: _guessVideoPath(nfoPath),
+      videoCodec: stream?.videoCodec,
+      videoAspect: stream?.videoAspect,
+      videoWidth: stream?.videoWidth,
+      videoHeight: stream?.videoHeight,
+      durationInSeconds: stream?.durationInSeconds,
+      stereoMode: stream?.stereoMode,
+      audioCodec: stream?.audioCodec,
+      audioLanguage: stream?.audioLanguage,
+      audioChannels: stream?.audioChannels,
+      subtitleLanguage: stream?.subtitleLanguage,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    );
+
+    final saved = existing == null
+        ? await MusicVideo.db.insertRow(session, musicVideo)
+        : await MusicVideo.db.updateRow(session, musicVideo);
+
+    await _replaceRelated(
+      session,
+      mediaKind: MediaKind.musicVideo,
+      mediaId: saved.id!,
+      ratings: parsed.ratings,
+      artwork: parsed.artwork,
+      externalIds: parsed.externalIds,
+      credits: parsed.credits,
+    );
+
+    await _artworkImages.ensureDownloadedForMedia(
+      session,
+      mediaKind: MediaKind.musicVideo,
+      mediaId: saved.id!,
+    );
+
+    await _upsertSnapshot(
+      session,
+      mediaKind: MediaKind.musicVideo,
+      mediaId: saved.id!,
+      filePath: nfoPath,
+      originalXml: xml,
+    );
+
+    return ImportResult(
+      mediaKind: MediaKind.musicVideo,
+      mediaId: saved.id!,
+      nfoPath: nfoPath,
+      title: saved.title,
+      created: existing == null,
+    );
+  }
+
+  Future<ImportResult> _importAlbum(
+    Session session,
+    String nfoPath,
+    String xml,
+  ) async {
+    final parsed = _nfoParser.parseAlbum(xml);
+    final now = DateTime.now().toUtc();
+
+    final existing = await Album.db.findFirstRow(
+      session,
+      where: (t) => t.nfoPath.equals(nfoPath),
+    );
+
+    final album = Album(
+      id: existing?.id,
+      title: parsed.title,
+      genres: parsed.genres.isEmpty ? null : parsed.genres,
+      styles: parsed.styles.isEmpty ? null : parsed.styles,
+      moods: parsed.moods.isEmpty ? null : parsed.moods,
+      themes: parsed.themes.isEmpty ? null : parsed.themes,
+      compilation: parsed.compilation,
+      boxset: parsed.boxset,
+      review: parsed.review,
+      albumType: parsed.albumType,
+      releaseDate: parsed.releaseDate,
+      label: parsed.label,
+      rating: parsed.rating,
+      ratingMax: parsed.ratingMax,
+      userrating: parsed.userrating,
+      userratingMax: parsed.userratingMax,
+      votes: parsed.votes,
+      year: parsed.year,
+      musicBrainzAlbumId: parsed.musicBrainzAlbumId,
+      nfoPath: nfoPath,
+      directoryPath: p.dirname(nfoPath),
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    );
+
+    final saved = existing == null
+        ? await Album.db.insertRow(session, album)
+        : await Album.db.updateRow(session, album);
+
+    await replaceExternalIds(
+      session,
+      mediaKind: MediaKind.album,
+      mediaId: saved.id!,
+      externalIds: [
+        for (final id in parsed.externalIds)
+          ExternalId(
+            mediaKind: MediaKind.album,
+            mediaId: saved.id!,
+            type: id.type,
+            value: id.value,
+            isDefault: id.isDefault,
+          ),
+      ],
+    );
+    await replaceArtwork(
+      session,
+      mediaKind: MediaKind.album,
+      mediaId: saved.id!,
+      artwork: [
+        for (final art in parsed.artwork)
+          Artwork(
+            mediaKind: MediaKind.album,
+            mediaId: saved.id!,
+            aspect: art.aspect,
+            type: art.type,
+            season: art.season,
+            url: art.url,
+            preview: art.preview,
+            dim: art.dim,
+            colors: art.colors,
+            spoof: art.spoof,
+            cache: art.cache,
+            sortOrder: art.sortOrder,
+          ),
+      ],
+    );
+    await replaceAlbumArtistCredits(
+      session,
+      albumId: saved.id!,
+      drafts: [
+        for (final credit in parsed.artistCredits)
+          AlbumArtistCreditDraft(
+            artistName: credit.artistName,
+            musicBrainzArtistId: credit.musicBrainzArtistId,
+            sortOrder: credit.sortOrder,
+          ),
+      ],
+    );
+
+    await _artworkImages.ensureDownloadedForMedia(
+      session,
+      mediaKind: MediaKind.album,
+      mediaId: saved.id!,
+    );
+
+    await _upsertSnapshot(
+      session,
+      mediaKind: MediaKind.album,
+      mediaId: saved.id!,
+      filePath: nfoPath,
+      originalXml: xml,
+    );
+
+    return ImportResult(
+      mediaKind: MediaKind.album,
+      mediaId: saved.id!,
+      nfoPath: nfoPath,
+      title: saved.title,
+      created: existing == null,
+    );
+  }
+
+  Future<ImportResult> _importArtist(
+    Session session,
+    String nfoPath,
+    String xml,
+  ) async {
+    final parsed = _nfoParser.parseArtist(xml);
+    final now = DateTime.now().toUtc();
+
+    final existing = await Artist.db.findFirstRow(
+      session,
+      where: (t) => t.nfoPath.equals(nfoPath),
+    );
+
+    final artist = Artist(
+      id: existing?.id,
+      name: parsed.name,
+      sortName: parsed.sortName,
+      artistType: parsed.artistType,
+      gender: parsed.gender,
+      disambiguation: parsed.disambiguation,
+      genres: parsed.genres.isEmpty ? null : parsed.genres,
+      styles: parsed.styles.isEmpty ? null : parsed.styles,
+      moods: parsed.moods.isEmpty ? null : parsed.moods,
+      yearsActive: parsed.yearsActive.isEmpty ? null : parsed.yearsActive,
+      born: parsed.born,
+      formed: parsed.formed,
+      biography: parsed.biography,
+      died: parsed.died,
+      disbanded: parsed.disbanded,
+      musicBrainzArtistId: parsed.musicBrainzArtistId,
+      nfoPath: nfoPath,
+      directoryPath: p.dirname(nfoPath),
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    );
+
+    final saved = existing == null
+        ? await Artist.db.insertRow(session, artist)
+        : await Artist.db.updateRow(session, artist);
+
+    await replaceExternalIds(
+      session,
+      mediaKind: MediaKind.artist,
+      mediaId: saved.id!,
+      externalIds: [
+        for (final id in parsed.externalIds)
+          ExternalId(
+            mediaKind: MediaKind.artist,
+            mediaId: saved.id!,
+            type: id.type,
+            value: id.value,
+            isDefault: id.isDefault,
+          ),
+      ],
+    );
+    await replaceArtwork(
+      session,
+      mediaKind: MediaKind.artist,
+      mediaId: saved.id!,
+      artwork: [
+        for (final art in parsed.artwork)
+          Artwork(
+            mediaKind: MediaKind.artist,
+            mediaId: saved.id!,
+            aspect: art.aspect,
+            type: art.type,
+            season: art.season,
+            url: art.url,
+            preview: art.preview,
+            dim: art.dim,
+            colors: art.colors,
+            spoof: art.spoof,
+            cache: art.cache,
+            sortOrder: art.sortOrder,
+          ),
+      ],
+    );
+
+    await _artworkImages.ensureDownloadedForMedia(
+      session,
+      mediaKind: MediaKind.artist,
+      mediaId: saved.id!,
+    );
+
+    await _upsertSnapshot(
+      session,
+      mediaKind: MediaKind.artist,
+      mediaId: saved.id!,
+      filePath: nfoPath,
+      originalXml: xml,
+    );
+
+    return ImportResult(
+      mediaKind: MediaKind.artist,
+      mediaId: saved.id!,
+      nfoPath: nfoPath,
+      title: saved.name,
       created: existing == null,
     );
   }
@@ -541,6 +1041,219 @@ class MediaRepository {
     );
   }
 
+  Future<List<MusicVideo>> listMusicVideos(Session session) {
+    return MusicVideo.db.find(
+      session,
+      orderBy: (t) => t.title,
+    );
+  }
+
+  Future<List<Album>> listAlbums(Session session) {
+    return Album.db.find(
+      session,
+      orderBy: (t) => t.title,
+    );
+  }
+
+  Future<List<Artist>> listArtists(Session session) {
+    return Artist.db.find(
+      session,
+      orderBy: (t) => t.name,
+    );
+  }
+
+  Future<Set<int>> movieIdsWithLocalPoster(Session session) {
+    return _artworkImages.mediaIdsWithLocalPoster(
+      session,
+      mediaKind: MediaKind.movie,
+    );
+  }
+
+  Future<Set<int>> musicVideoIdsWithLocalPoster(Session session) {
+    return _artworkImages.mediaIdsWithLocalPoster(
+      session,
+      mediaKind: MediaKind.musicVideo,
+    );
+  }
+
+  Future<ByteData?> getMusicVideoPosterImage(Session session, int musicVideoId) {
+    return _artworkImages.readPosterBytes(
+      session,
+      mediaKind: MediaKind.musicVideo,
+      mediaId: musicVideoId,
+    );
+  }
+
+  Future<Set<int>> albumIdsWithLocalPoster(Session session) {
+    return _artworkImages.mediaIdsWithLocalPoster(
+      session,
+      mediaKind: MediaKind.album,
+    );
+  }
+
+  Future<ByteData?> getAlbumPosterImage(Session session, int albumId) {
+    return _artworkImages.readPosterBytes(
+      session,
+      mediaKind: MediaKind.album,
+      mediaId: albumId,
+    );
+  }
+
+  Future<Set<int>> artistIdsWithLocalPoster(Session session) {
+    return _artworkImages.mediaIdsWithLocalPoster(
+      session,
+      mediaKind: MediaKind.artist,
+    );
+  }
+
+  Future<ByteData?> getArtistPosterImage(Session session, int artistId) {
+    return _artworkImages.readPosterBytes(
+      session,
+      mediaKind: MediaKind.artist,
+      mediaId: artistId,
+    );
+  }
+
+  Future<ByteData?> getMoviePosterImage(Session session, int movieId) {
+    return _artworkImages.readPosterBytes(
+      session,
+      mediaKind: MediaKind.movie,
+      mediaId: movieId,
+    );
+  }
+
+  Future<Set<int>> tvShowIdsWithLocalPoster(Session session) {
+    return _artworkImages.mediaIdsWithLocalPoster(
+      session,
+      mediaKind: MediaKind.tvShow,
+    );
+  }
+
+  Future<ByteData?> getTvShowPosterImage(Session session, int tvShowId) {
+    return _artworkImages.readPosterBytes(
+      session,
+      mediaKind: MediaKind.tvShow,
+      mediaId: tvShowId,
+      season: null,
+    );
+  }
+
+  Future<ByteData?> getSeasonPosterImage(
+    Session session,
+    int tvShowId,
+    int season,
+  ) {
+    return _artworkImages.readPosterBytes(
+      session,
+      mediaKind: MediaKind.tvShow,
+      mediaId: tvShowId,
+      season: season,
+    );
+  }
+
+  Future<List<int>> listSeasonNumbersWithPoster(
+    Session session,
+    int tvShowId,
+  ) async {
+    final seasons =
+        await _artworkImages.seasonsWithLocalPoster(session, tvShowId);
+    return seasons.toList()..sort();
+  }
+
+  /// Set/replace display image from URL for movie, show, episode, or season.
+  Future<void> setMediaImageFromUrl(
+    Session session, {
+    required MediaKind mediaKind,
+    required int mediaId,
+    required String url,
+    int? season,
+  }) async {
+    await _requireMedia(session, mediaKind, mediaId);
+    final artwork = await _artworkImages.setImageFromUrl(
+      session,
+      mediaKind: mediaKind,
+      mediaId: mediaId,
+      url: url,
+      season: season,
+    );
+    if (mediaKind == MediaKind.episode) {
+      await _syncEpisodeThumb(session, mediaId, artwork.url);
+    }
+  }
+
+  /// Upload a replacement display image for movie, show, episode, or season.
+  Future<void> uploadMediaImage(
+    Session session, {
+    required MediaKind mediaKind,
+    required int mediaId,
+    required List<int> bytes,
+    String? contentType,
+    String? fileName,
+    int? season,
+  }) async {
+    await _requireMedia(session, mediaKind, mediaId);
+    final artwork = await _artworkImages.saveUploadedImage(
+      session,
+      mediaKind: mediaKind,
+      mediaId: mediaId,
+      bytes: bytes,
+      contentType: contentType,
+      fileName: fileName,
+      season: season,
+    );
+    if (mediaKind == MediaKind.episode) {
+      await _syncEpisodeThumb(session, mediaId, artwork.url);
+    }
+  }
+
+  Future<void> _requireMedia(
+    Session session,
+    MediaKind mediaKind,
+    int mediaId,
+  ) async {
+    switch (mediaKind) {
+      case MediaKind.movie:
+        if (await Movie.db.findById(session, mediaId) == null) {
+          throw AppException(message: 'Movie not found', details: '$mediaId');
+        }
+      case MediaKind.tvShow:
+        if (await TvShow.db.findById(session, mediaId) == null) {
+          throw AppException(message: 'TV show not found', details: '$mediaId');
+        }
+      case MediaKind.episode:
+        if (await Episode.db.findById(session, mediaId) == null) {
+          throw AppException(message: 'Episode not found', details: '$mediaId');
+        }
+      case MediaKind.musicVideo:
+        if (await MusicVideo.db.findById(session, mediaId) == null) {
+          throw AppException(
+            message: 'Music video not found',
+            details: '$mediaId',
+          );
+        }
+      case MediaKind.album:
+        if (await Album.db.findById(session, mediaId) == null) {
+          throw AppException(message: 'Album not found', details: '$mediaId');
+        }
+      case MediaKind.artist:
+        if (await Artist.db.findById(session, mediaId) == null) {
+          throw AppException(message: 'Artist not found', details: '$mediaId');
+        }
+    }
+  }
+
+  Future<void> _syncEpisodeThumb(
+    Session session,
+    int episodeId,
+    String url,
+  ) async {
+    final episode = await Episode.db.findById(session, episodeId);
+    if (episode == null) return;
+    episode.thumb = url;
+    episode.updatedAt = DateTime.now().toUtc();
+    await Episode.db.updateRow(session, episode);
+  }
+
   Future<List<Episode>> listEpisodes(Session session, int tvShowId) {
     return Episode.db.find(
       session,
@@ -549,6 +1262,29 @@ class MediaRepository {
         Order(column: t.season),
         Order(column: t.episodeNumber),
       ],
+    );
+  }
+
+  Future<Set<int>> episodeIdsWithLocalImage(
+    Session session,
+    int tvShowId,
+  ) async {
+    final episodes = await listEpisodes(session, tvShowId);
+    final withImage = await _artworkImages.mediaIdsWithLocalPoster(
+      session,
+      mediaKind: MediaKind.episode,
+    );
+    return {
+      for (final episode in episodes)
+        if (episode.id != null && withImage.contains(episode.id)) episode.id!,
+    };
+  }
+
+  Future<ByteData?> getEpisodeImage(Session session, int episodeId) {
+    return _artworkImages.readPosterBytes(
+      session,
+      mediaKind: MediaKind.episode,
+      mediaId: episodeId,
     );
   }
 
@@ -720,6 +1456,363 @@ class MediaRepository {
     return Movie.db.updateRow(session, movie);
   }
 
+  Future<MusicVideoDetail> getMusicVideoDetail(
+    Session session,
+    int musicVideoId,
+  ) async {
+    final musicVideo = await MusicVideo.db.findById(session, musicVideoId);
+    if (musicVideo == null) {
+      throw AppException(
+        message: 'Music video not found',
+        details: '$musicVideoId',
+      );
+    }
+
+    final ratings = await Rating.db.find(
+      session,
+      where: (t) =>
+          t.mediaKind.equals(MediaKind.musicVideo) &
+          t.mediaId.equals(musicVideoId),
+    );
+    final artwork = await Artwork.db.find(
+      session,
+      where: (t) =>
+          t.mediaKind.equals(MediaKind.musicVideo) &
+          t.mediaId.equals(musicVideoId),
+      orderBy: (t) => t.sortOrder,
+    );
+    final externalIds = await ExternalId.db.find(
+      session,
+      where: (t) =>
+          t.mediaKind.equals(MediaKind.musicVideo) &
+          t.mediaId.equals(musicVideoId),
+    );
+    final credits =
+        await _loadCredits(session, MediaKind.musicVideo, musicVideoId);
+    final snapshot = await NfoSnapshot.db.findFirstRow(
+      session,
+      where: (t) =>
+          t.mediaKind.equals(MediaKind.musicVideo) &
+          t.mediaId.equals(musicVideoId),
+    );
+
+    return MusicVideoDetail(
+      musicVideo: musicVideo,
+      ratings: ratings,
+      artwork: artwork,
+      externalIds: externalIds,
+      credits: credits,
+      nfoSnapshot: snapshot,
+    );
+  }
+
+  Future<MusicVideo> updateMusicVideo(
+    Session session,
+    MusicVideo musicVideo,
+  ) async {
+    musicVideo.updatedAt = DateTime.now().toUtc();
+    return MusicVideo.db.updateRow(session, musicVideo);
+  }
+
+  Future<AlbumDetail> getAlbumDetail(Session session, int albumId) async {
+    final album = await Album.db.findById(session, albumId);
+    if (album == null) {
+      throw AppException(message: 'Album not found', details: '$albumId');
+    }
+
+    final artistCredits = await AlbumArtistCredit.db.find(
+      session,
+      where: (t) => t.albumId.equals(albumId),
+      orderBy: (t) => t.sortOrder,
+    );
+    final artwork = await Artwork.db.find(
+      session,
+      where: (t) =>
+          t.mediaKind.equals(MediaKind.album) & t.mediaId.equals(albumId),
+      orderBy: (t) => t.sortOrder,
+    );
+    final externalIds = await ExternalId.db.find(
+      session,
+      where: (t) =>
+          t.mediaKind.equals(MediaKind.album) & t.mediaId.equals(albumId),
+    );
+    final snapshot = await NfoSnapshot.db.findFirstRow(
+      session,
+      where: (t) =>
+          t.mediaKind.equals(MediaKind.album) & t.mediaId.equals(albumId),
+    );
+
+    return AlbumDetail(
+      album: album,
+      artistCredits: artistCredits,
+      artwork: artwork,
+      externalIds: externalIds,
+      nfoSnapshot: snapshot,
+    );
+  }
+
+  Future<Album> updateAlbum(Session session, Album album) async {
+    album.updatedAt = DateTime.now().toUtc();
+    return Album.db.updateRow(session, album);
+  }
+
+  Future<ArtistDetail> getArtistDetail(Session session, int artistId) async {
+    final artist = await Artist.db.findById(session, artistId);
+    if (artist == null) {
+      throw AppException(message: 'Artist not found', details: '$artistId');
+    }
+
+    final artwork = await Artwork.db.find(
+      session,
+      where: (t) =>
+          t.mediaKind.equals(MediaKind.artist) & t.mediaId.equals(artistId),
+      orderBy: (t) => t.sortOrder,
+    );
+    final externalIds = await ExternalId.db.find(
+      session,
+      where: (t) =>
+          t.mediaKind.equals(MediaKind.artist) & t.mediaId.equals(artistId),
+    );
+    final snapshot = await NfoSnapshot.db.findFirstRow(
+      session,
+      where: (t) =>
+          t.mediaKind.equals(MediaKind.artist) & t.mediaId.equals(artistId),
+    );
+
+    return ArtistDetail(
+      artist: artist,
+      artwork: artwork,
+      externalIds: externalIds,
+      nfoSnapshot: snapshot,
+    );
+  }
+
+  Future<Artist> updateArtist(Session session, Artist artist) async {
+    artist.updatedAt = DateTime.now().toUtc();
+    return Artist.db.updateRow(session, artist);
+  }
+
+  Future<void> replaceAlbumArtistCredits(
+    Session session, {
+    required int albumId,
+    required List<AlbumArtistCreditDraft> drafts,
+  }) async {
+    await _requireMedia(session, MediaKind.album, albumId);
+    await AlbumArtistCredit.db.deleteWhere(
+      session,
+      where: (t) => t.albumId.equals(albumId),
+    );
+    var order = 0;
+    for (final draft in drafts) {
+      final name = draft.artistName.trim();
+      if (name.isEmpty) continue;
+      await AlbumArtistCredit.db.insertRow(
+        session,
+        AlbumArtistCredit(
+          albumId: albumId,
+          artistName: name,
+          musicBrainzArtistId:
+              draft.musicBrainzArtistId?.trim().isEmpty == true
+                  ? null
+                  : draft.musicBrainzArtistId?.trim(),
+          sortOrder: order,
+        ),
+      );
+      order++;
+    }
+  }
+
+  Future<void> replaceRatings(
+    Session session, {
+    required MediaKind mediaKind,
+    required int mediaId,
+    required List<Rating> ratings,
+  }) async {
+    await _requireMedia(session, mediaKind, mediaId);
+    await Rating.db.deleteWhere(
+      session,
+      where: (t) => t.mediaKind.equals(mediaKind) & t.mediaId.equals(mediaId),
+    );
+    for (final rating in ratings) {
+      await Rating.db.insertRow(
+        session,
+        Rating(
+          mediaKind: mediaKind,
+          mediaId: mediaId,
+          name: rating.name.trim().isEmpty ? 'default' : rating.name.trim(),
+          value: rating.value,
+          votes: rating.votes,
+          max: rating.max,
+          isDefault: rating.isDefault,
+        ),
+      );
+    }
+  }
+
+  Future<void> replaceExternalIds(
+    Session session, {
+    required MediaKind mediaKind,
+    required int mediaId,
+    required List<ExternalId> externalIds,
+  }) async {
+    await _requireMedia(session, mediaKind, mediaId);
+    await ExternalId.db.deleteWhere(
+      session,
+      where: (t) => t.mediaKind.equals(mediaKind) & t.mediaId.equals(mediaId),
+    );
+    for (final id in externalIds) {
+      final type = id.type.trim();
+      final value = id.value.trim();
+      if (type.isEmpty || value.isEmpty) continue;
+      await ExternalId.db.insertRow(
+        session,
+        ExternalId(
+          mediaKind: mediaKind,
+          mediaId: mediaId,
+          type: type,
+          value: value,
+          isDefault: id.isDefault,
+        ),
+      );
+    }
+  }
+
+  Future<void> replaceNamedSeasons(
+    Session session, {
+    required int tvShowId,
+    required List<NamedSeason> seasons,
+  }) async {
+    await _requireMedia(session, MediaKind.tvShow, tvShowId);
+    await NamedSeason.db.deleteWhere(
+      session,
+      where: (t) => t.tvShowId.equals(tvShowId),
+    );
+    for (final season in seasons) {
+      final name = season.name.trim();
+      if (name.isEmpty) continue;
+      await NamedSeason.db.insertRow(
+        session,
+        NamedSeason(
+          tvShowId: tvShowId,
+          number: season.number,
+          name: name,
+        ),
+      );
+    }
+  }
+
+  Future<void> replaceCredits(
+    Session session, {
+    required MediaKind mediaKind,
+    required int mediaId,
+    required List<CreditDraft> drafts,
+  }) async {
+    await _requireMedia(session, mediaKind, mediaId);
+    await Credit.db.deleteWhere(
+      session,
+      where: (t) => t.mediaKind.equals(mediaKind) & t.mediaId.equals(mediaId),
+    );
+    var order = 0;
+    for (final draft in drafts) {
+      Person? person;
+      if (draft.personId != null) {
+        person = await Person.db.findById(session, draft.personId!);
+      }
+      if (person == null) {
+        final name = draft.personName.trim();
+        if (name.isEmpty) continue;
+        person = await _upsertPerson(session, name: name);
+      }
+      await Credit.db.insertRow(
+        session,
+        Credit(
+          personId: person.id!,
+          mediaKind: mediaKind,
+          mediaId: mediaId,
+          role: draft.role,
+          character: draft.character?.trim().isEmpty == true
+              ? null
+              : draft.character?.trim(),
+          sortOrder: order,
+          thumb: person.thumb,
+        ),
+      );
+      order++;
+    }
+  }
+
+  Future<void> replaceArtwork(
+    Session session, {
+    required MediaKind mediaKind,
+    required int mediaId,
+    required List<Artwork> artwork,
+  }) async {
+    await _requireMedia(session, mediaKind, mediaId);
+    final existing = await Artwork.db.find(
+      session,
+      where: (t) => t.mediaKind.equals(mediaKind) & t.mediaId.equals(mediaId),
+    );
+    final existingById = {
+      for (final art in existing)
+        if (art.id != null) art.id!: art,
+    };
+
+    final keptIds = <int>{};
+    final saved = <Artwork>[];
+    var order = 0;
+    for (final art in artwork) {
+      final url = art.url.trim();
+      if (url.isEmpty) continue;
+      final prior = art.id != null ? existingById[art.id!] : null;
+      final row = Artwork(
+        id: prior?.id,
+        mediaKind: mediaKind,
+        mediaId: mediaId,
+        aspect: art.aspect.trim().isEmpty ? 'poster' : art.aspect.trim(),
+        type: art.type,
+        season: art.season,
+        url: url,
+        preview: art.preview,
+        dim: art.dim,
+        colors: art.colors,
+        spoof: art.spoof,
+        cache: art.cache,
+        localImagePath:
+            prior != null && prior.url.trim() == url ? prior.localImagePath : null,
+        imageContentType: prior != null && prior.url.trim() == url
+            ? prior.imageContentType
+            : null,
+        sortOrder: art.sortOrder != 0 ? art.sortOrder : order,
+      );
+      final persisted = prior == null
+          ? await Artwork.db.insertRow(session, row)
+          : await Artwork.db.updateRow(session, row);
+      if (persisted.id != null) keptIds.add(persisted.id!);
+      saved.add(persisted);
+      order++;
+    }
+
+    for (final art in existing) {
+      if (art.id != null && !keptIds.contains(art.id)) {
+        if (art.localImagePath != null) {
+          final file = File(art.localImagePath!);
+          if (await file.exists()) {
+            await file.delete();
+          }
+        }
+        await Artwork.db.deleteRow(session, art);
+      }
+    }
+
+    if (mediaKind == MediaKind.episode && saved.isNotEmpty) {
+      final thumb = saved.firstWhere(
+        (a) => a.aspect.toLowerCase() == 'thumb',
+        orElse: () => saved.first,
+      );
+      await _syncEpisodeThumb(session, mediaId, thumb.url);
+    }
+  }
+
   /// Regenerates NFO XML from Postgres and writes it to disk.
   Future<String> exportNfo(
     Session session, {
@@ -819,6 +1912,30 @@ class MediaRepository {
           externalIds: detail.externalIds,
           credits: detail.credits,
         );
+      case MediaKind.musicVideo:
+        final detail = await getMusicVideoDetail(session, mediaId);
+        return _nfoWriter.writeMusicVideo(
+          musicVideo: detail.musicVideo,
+          ratings: detail.ratings,
+          artwork: detail.artwork,
+          externalIds: detail.externalIds,
+          credits: detail.credits,
+        );
+      case MediaKind.album:
+        final detail = await getAlbumDetail(session, mediaId);
+        return _nfoWriter.writeAlbum(
+          album: detail.album,
+          artistCredits: detail.artistCredits,
+          artwork: detail.artwork,
+          externalIds: detail.externalIds,
+        );
+      case MediaKind.artist:
+        final detail = await getArtistDetail(session, mediaId);
+        return _nfoWriter.writeArtist(
+          artist: detail.artist,
+          artwork: detail.artwork,
+          externalIds: detail.externalIds,
+        );
     }
   }
 
@@ -846,6 +1963,24 @@ class MediaRepository {
           throw AppException(message: 'Movie has no nfoPath');
         }
         return movie!.nfoPath!;
+      case MediaKind.musicVideo:
+        final musicVideo = await MusicVideo.db.findById(session, mediaId);
+        if (musicVideo?.nfoPath == null) {
+          throw AppException(message: 'Music video has no nfoPath');
+        }
+        return musicVideo!.nfoPath!;
+      case MediaKind.album:
+        final album = await Album.db.findById(session, mediaId);
+        if (album?.nfoPath == null) {
+          throw AppException(message: 'Album has no nfoPath');
+        }
+        return album!.nfoPath!;
+      case MediaKind.artist:
+        final artist = await Artist.db.findById(session, mediaId);
+        if (artist?.nfoPath == null) {
+          throw AppException(message: 'Artist has no nfoPath');
+        }
+        return artist!.nfoPath!;
     }
   }
 
@@ -857,12 +1992,45 @@ class MediaRepository {
     String? language,
   }) async {
     final content = await _library.readTextFile(session, srtPath);
+    return importSrtContent(
+      session,
+      content: content,
+      fileName: p.basename(srtPath),
+      logicalPath: srtPath,
+      episodeId: episodeId,
+      movieId: movieId,
+      language: language,
+    );
+  }
+
+  /// Import SRT from uploaded content (no server disk required for the source).
+  Future<SubtitleTrackDetail> importSrtContent(
+    Session session, {
+    required String content,
+    required String fileName,
+    String? logicalPath,
+    int? episodeId,
+    int? movieId,
+    String? language,
+  }) async {
+    final srtPath = logicalPath ??
+        p.join(LibraryPathService.dockerMediaMount, p.basename(fileName));
     final cues = _srtService.parse(content);
     final now = DateTime.now().toUtc();
     final resolvedEpisodeId =
         episodeId ?? await _guessEpisodeIdForSrt(session, srtPath);
     final resolvedMovieId =
         movieId ?? await _guessMovieIdForSrt(session, srtPath);
+    final resolvedLanguage = language ?? _languageFromSrtPath(srtPath);
+
+    if (resolvedEpisodeId == null && resolvedMovieId == null) {
+      throw AppException(
+        message: 'No matching movie or episode found for subtitle',
+        details:
+            'Import the matching .nfo first, using the same base filename '
+            '(e.g. Movie.nfo + Movie.srt or Movie.en.srt).',
+      );
+    }
 
     final existing = await SubtitleTrack.db.findFirstRow(
       session,
@@ -875,7 +2043,7 @@ class MediaRepository {
             SubtitleTrack(
               episodeId: resolvedEpisodeId,
               movieId: resolvedMovieId,
-              language: language,
+              language: resolvedLanguage,
               filePath: srtPath,
               encoding: 'utf-8',
               importedAt: now,
@@ -887,7 +2055,7 @@ class MediaRepository {
             existing
               ..episodeId = resolvedEpisodeId ?? existing.episodeId
               ..movieId = resolvedMovieId ?? existing.movieId
-              ..language = language ?? existing.language
+              ..language = resolvedLanguage ?? existing.language
               ..updatedAt = now,
           );
 
@@ -913,6 +2081,83 @@ class MediaRepository {
     }
 
     return SubtitleTrackDetail(track: track, cues: savedCues);
+  }
+
+  /// Bulk import SRT uploads after matching NFOs are already in the database.
+  Future<ImportBatchResult> importSrtBatch(
+    Session session,
+    List<SrtUpload> uploads,
+  ) async {
+    final items = <ImportItemResult>[];
+    var successCount = 0;
+    var failureCount = 0;
+
+    for (final upload in uploads) {
+      try {
+        final detail = await importSrtContent(
+          session,
+          content: upload.content,
+          fileName: upload.fileName,
+        );
+        final summary = await _subtitleImportSummary(session, detail);
+        items.add(
+          ImportItemResult(
+            fileName: upload.fileName,
+            success: true,
+            result: summary,
+          ),
+        );
+        successCount++;
+      } catch (e) {
+        items.add(
+          ImportItemResult(
+            fileName: upload.fileName,
+            success: false,
+            error: '$e',
+          ),
+        );
+        failureCount++;
+      }
+    }
+
+    return ImportBatchResult(
+      items: items,
+      successCount: successCount,
+      failureCount: failureCount,
+    );
+  }
+
+  Future<ImportResult> _subtitleImportSummary(
+    Session session,
+    SubtitleTrackDetail detail,
+  ) async {
+    final track = detail.track;
+    if (track.movieId != null) {
+      final movie = await Movie.db.findById(session, track.movieId!);
+      return ImportResult(
+        mediaKind: MediaKind.movie,
+        mediaId: track.movieId!,
+        nfoPath: track.filePath,
+        title: movie?.title ?? 'Movie subtitles',
+        created: true,
+      );
+    }
+    if (track.episodeId != null) {
+      final episode = await Episode.db.findById(session, track.episodeId!);
+      final label = episode == null
+          ? 'Episode subtitles'
+          : 'S${episode.season.toString().padLeft(2, '0')}'
+              'E${episode.episodeNumber.toString().padLeft(2, '0')} · '
+              '${episode.title}';
+      return ImportResult(
+        mediaKind: MediaKind.episode,
+        mediaId: track.episodeId!,
+        nfoPath: track.filePath,
+        title: label,
+        created: true,
+      );
+    }
+    throw AppException(message: 'Subtitle track is not linked to media');
   }
 
   Future<SubtitleTrackDetail> getSubtitleTrack(
@@ -941,30 +2186,124 @@ class MediaRepository {
       throw AppException(message: 'Subtitle track not found', details: '$trackId');
     }
 
+    final normalized = <SubtitleCue>[];
+    for (var i = 0; i < cues.length; i++) {
+      final cue = cues[i];
+      if (cue.endMs <= cue.startMs) {
+        throw AppException(
+          message: 'Cue end must be after start',
+          details: 'Cue ${i + 1}: ${cue.startMs} → ${cue.endMs}',
+        );
+      }
+      if (cue.startMs < 0 || cue.endMs < 0) {
+        throw AppException(message: 'Cue times cannot be negative');
+      }
+      normalized.add(
+        SubtitleCue(
+          trackId: trackId,
+          index: i + 1,
+          startMs: cue.startMs,
+          endMs: cue.endMs,
+          text: cue.text.trim().isEmpty ? ' ' : cue.text,
+        ),
+      );
+    }
+
     await SubtitleCue.db.deleteWhere(
       session,
       where: (t) => t.trackId.equals(trackId),
     );
 
     final saved = <SubtitleCue>[];
-    for (final cue in cues) {
-      saved.add(
-        await SubtitleCue.db.insertRow(
-          session,
-          SubtitleCue(
-            trackId: trackId,
-            index: cue.index,
-            startMs: cue.startMs,
-            endMs: cue.endMs,
-            text: cue.text,
-          ),
-        ),
-      );
+    for (final cue in normalized) {
+      saved.add(await SubtitleCue.db.insertRow(session, cue));
     }
 
     track.updatedAt = DateTime.now().toUtc();
     await SubtitleTrack.db.updateRow(session, track);
     return SubtitleTrackDetail(track: track, cues: saved);
+  }
+
+  /// Create an empty subtitle track for a movie or episode so cues can be authored.
+  Future<SubtitleTrackDetail> createSubtitleTrack(
+    Session session, {
+    int? movieId,
+    int? episodeId,
+    String? language,
+  }) async {
+    if ((movieId == null) == (episodeId == null)) {
+      throw AppException(
+        message: 'Provide exactly one of movieId or episodeId',
+      );
+    }
+
+    String? nfoPath;
+    String titleStem;
+    if (movieId != null) {
+      final movie = await Movie.db.findById(session, movieId);
+      if (movie == null) {
+        throw AppException(message: 'Movie not found', details: '$movieId');
+      }
+      nfoPath = movie.nfoPath;
+      titleStem = movie.title;
+    } else {
+      final episode = await Episode.db.findById(session, episodeId!);
+      if (episode == null) {
+        throw AppException(message: 'Episode not found', details: '$episodeId');
+      }
+      nfoPath = episode.nfoPath;
+      titleStem =
+          'S${episode.season.toString().padLeft(2, '0')}'
+          'E${episode.episodeNumber.toString().padLeft(2, '0')}';
+    }
+
+    final lang = language?.trim();
+    final filePath = _defaultSrtPath(
+      nfoPath: nfoPath,
+      titleStem: titleStem,
+      language: lang,
+    );
+
+    final existing = await SubtitleTrack.db.findFirstRow(
+      session,
+      where: (t) => t.filePath.equals(filePath),
+    );
+    if (existing != null) {
+      return getSubtitleTrack(session, existing.id!);
+    }
+
+    final now = DateTime.now().toUtc();
+    final track = await SubtitleTrack.db.insertRow(
+      session,
+      SubtitleTrack(
+        movieId: movieId,
+        episodeId: episodeId,
+        language: (lang == null || lang.isEmpty) ? null : lang,
+        filePath: filePath,
+        encoding: 'utf-8',
+        importedAt: now,
+        updatedAt: now,
+      ),
+    );
+    return SubtitleTrackDetail(track: track, cues: []);
+  }
+
+  String _defaultSrtPath({
+    required String? nfoPath,
+    required String titleStem,
+    String? language,
+  }) {
+    final basePath = (nfoPath != null && nfoPath.trim().isNotEmpty)
+        ? nfoPath
+        : p.join(
+            LibraryPathService.dockerMediaMount,
+            '${titleStem.replaceAll(RegExp(r'[^\w\s\-]+'), '').trim().replaceAll(RegExp(r'\s+'), '_')}.nfo',
+          );
+    final dir = p.dirname(basePath);
+    final stem = p.basenameWithoutExtension(basePath);
+    final langSuffix =
+        (language != null && language.isNotEmpty) ? '.$language' : '';
+    return p.join(dir, '$stem$langSuffix.srt');
   }
 
   Future<String> exportSrt(Session session, int trackId) async {
@@ -974,15 +2313,41 @@ class MediaRepository {
     return detail.track.filePath;
   }
 
-  Future<int?> _guessEpisodeIdForSrt(Session session, String srtPath) async {
-    final stem = p.basenameWithoutExtension(srtPath);
-    // Strip common language suffixes: show.S01E01.en.srt
-    final candidates = <String>{
-      stem,
-      stem.replaceAll(RegExp(r'\.[a-z]{2,3}$', caseSensitive: false), ''),
-    };
+  Future<String> previewSrt(Session session, int trackId) async {
+    final detail = await getSubtitleTrack(session, trackId);
+    return _srtService.write(detail.cues);
+  }
 
-    for (final candidate in candidates) {
+  /// Download a remote .srt (or .zip containing .srt) and replace cues on [trackId].
+  Future<SubtitleTrackDetail> importSrtFromUrl(
+    Session session, {
+    required int trackId,
+    required String url,
+  }) async {
+    // Ensure track exists before downloading.
+    await getSubtitleTrack(session, trackId);
+    final text = await _srtDownload.downloadSrtText(url);
+    final parsed = _srtService.parse(text);
+    if (parsed.isEmpty) {
+      throw AppException(
+        message: 'No subtitle cues found in downloaded file',
+      );
+    }
+    final cues = [
+      for (var i = 0; i < parsed.length; i++)
+        SubtitleCue(
+          trackId: trackId,
+          index: i + 1,
+          startMs: parsed[i].startMs,
+          endMs: parsed[i].endMs,
+          text: parsed[i].text,
+        ),
+    ];
+    return saveSubtitleCues(session, trackId: trackId, cues: cues);
+  }
+
+  Future<int?> _guessEpisodeIdForSrt(Session session, String srtPath) async {
+    for (final candidate in _srtStemCandidates(srtPath)) {
       final nfoPath = p.join(p.dirname(srtPath), '$candidate.nfo');
       final episode = await Episode.db.findFirstRow(
         session,
@@ -994,13 +2359,7 @@ class MediaRepository {
   }
 
   Future<int?> _guessMovieIdForSrt(Session session, String srtPath) async {
-    final stem = p.basenameWithoutExtension(srtPath);
-    final candidates = <String>{
-      stem,
-      stem.replaceAll(RegExp(r'\.[a-z]{2,3}$', caseSensitive: false), ''),
-    };
-
-    for (final candidate in candidates) {
+    for (final candidate in _srtStemCandidates(srtPath)) {
       final nfoPath = p.join(p.dirname(srtPath), '$candidate.nfo');
       final movie = await Movie.db.findFirstRow(
         session,
@@ -1009,6 +2368,22 @@ class MediaRepository {
       if (movie != null) return movie.id;
     }
     return null;
+  }
+
+  /// Stems used to match `Movie.srt` / `Movie.en.srt` to `Movie.nfo`.
+  Set<String> _srtStemCandidates(String srtPath) {
+    final stem = p.basenameWithoutExtension(srtPath);
+    return {
+      stem,
+      stem.replaceAll(RegExp(r'\.[a-z]{2,3}$', caseSensitive: false), ''),
+    };
+  }
+
+  String? _languageFromSrtPath(String srtPath) {
+    final stem = p.basenameWithoutExtension(srtPath);
+    final match =
+        RegExp(r'\.([a-z]{2,3})$', caseSensitive: false).firstMatch(stem);
+    return match?.group(1)?.toLowerCase();
   }
 
   Future<List<Person>> searchPeople(Session session, String query) {

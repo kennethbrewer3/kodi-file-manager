@@ -1,0 +1,4 @@
+class: NfoUpload
+fields:
+  fileName: String
+  content: String

@@ -1,0 +1,10 @@
+class: AlbumArtistCredit
+table: album_artist_credit
+fields:
+  albumId: int, relation(parent=album, onDelete=Cascade)
+  artistName: String
+  musicBrainzArtistId: String?
+  sortOrder: int, default=0
+indexes:
+  album_artist_credit_album_idx:
+    fields: albumId

@@ -1,0 +1,4 @@
+class: SrtUpload
+fields:
+  fileName: String
+  content: String

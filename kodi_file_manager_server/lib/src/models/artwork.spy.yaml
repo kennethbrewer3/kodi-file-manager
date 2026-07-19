@@ -12,6 +12,8 @@ fields:
   colors: String?
   spoof: String?
   cache: String?
+  localImagePath: String?
+  imageContentType: String?
   sortOrder: int, default=0
 indexes:
   artwork_media_idx:

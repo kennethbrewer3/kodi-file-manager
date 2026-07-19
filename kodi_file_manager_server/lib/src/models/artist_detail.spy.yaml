@@ -1,0 +1,6 @@
+class: ArtistDetail
+fields:
+  artist: Artist
+  artwork: List<Artwork>
+  externalIds: List<ExternalId>
+  nfoSnapshot: NfoSnapshot?

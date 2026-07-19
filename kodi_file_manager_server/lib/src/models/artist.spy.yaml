@@ -1,0 +1,27 @@
+class: Artist
+table: artist
+fields:
+  name: String
+  sortName: String?
+  artistType: String?
+  gender: String?
+  disambiguation: String?
+  genres: List<String>?
+  styles: List<String>?
+  moods: List<String>?
+  yearsActive: List<String>?
+  born: String?
+  formed: String?
+  biography: String?
+  died: String?
+  disbanded: String?
+  musicBrainzArtistId: String?
+  nfoPath: String?
+  directoryPath: String?
+  createdAt: DateTime
+  updatedAt: DateTime
+indexes:
+  artist_name_idx:
+    fields: name
+  artist_nfo_path_idx:
+    fields: nfoPath

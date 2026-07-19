@@ -1,0 +1,7 @@
+class: PersonCreditSummary
+fields:
+  mediaKind: MediaKind
+  mediaId: int
+  mediaTitle: String
+  role: CreditRole
+  character: String?

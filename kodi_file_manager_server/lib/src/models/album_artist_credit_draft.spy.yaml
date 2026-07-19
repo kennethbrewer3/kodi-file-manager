@@ -1,0 +1,5 @@
+class: AlbumArtistCreditDraft
+fields:
+  artistName: String
+  musicBrainzArtistId: String?
+  sortOrder: int, default=0

@@ -17,6 +17,8 @@ abstract class Person extends _i1.TableRow
     int? id,
     required this.name,
     this.thumb,
+    this.localImagePath,
+    this.imageContentType,
     required this.createdAt,
     required this.updatedAt,
   }) : super(id);
@@ -25,6 +27,8 @@ abstract class Person extends _i1.TableRow
     int? id,
     required String name,
     String? thumb,
+    String? localImagePath,
+    String? imageContentType,
     required DateTime createdAt,
     required DateTime updatedAt,
   }) = _PersonImpl;
@@ -34,6 +38,8 @@ abstract class Person extends _i1.TableRow
       id: jsonSerialization['id'] as int?,
       name: jsonSerialization['name'] as String,
       thumb: jsonSerialization['thumb'] as String?,
+      localImagePath: jsonSerialization['localImagePath'] as String?,
+      imageContentType: jsonSerialization['imageContentType'] as String?,
       createdAt:
           _i1.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
       updatedAt:
@@ -49,6 +55,10 @@ abstract class Person extends _i1.TableRow
 
   String? thumb;
 
+  String? localImagePath;
+
+  String? imageContentType;
+
   DateTime createdAt;
 
   DateTime updatedAt;
@@ -60,6 +70,8 @@ abstract class Person extends _i1.TableRow
     int? id,
     String? name,
     String? thumb,
+    String? localImagePath,
+    String? imageContentType,
     DateTime? createdAt,
     DateTime? updatedAt,
   });
@@ -69,6 +81,8 @@ abstract class Person extends _i1.TableRow
       if (id != null) 'id': id,
       'name': name,
       if (thumb != null) 'thumb': thumb,
+      if (localImagePath != null) 'localImagePath': localImagePath,
+      if (imageContentType != null) 'imageContentType': imageContentType,
       'createdAt': createdAt.toJson(),
       'updatedAt': updatedAt.toJson(),
     };
@@ -80,6 +94,8 @@ abstract class Person extends _i1.TableRow
       if (id != null) 'id': id,
       'name': name,
       if (thumb != null) 'thumb': thumb,
+      if (localImagePath != null) 'localImagePath': localImagePath,
+      if (imageContentType != null) 'imageContentType': imageContentType,
       'createdAt': createdAt.toJson(),
       'updatedAt': updatedAt.toJson(),
     };
@@ -122,12 +138,16 @@ class _PersonImpl extends Person {
     int? id,
     required String name,
     String? thumb,
+    String? localImagePath,
+    String? imageContentType,
     required DateTime createdAt,
     required DateTime updatedAt,
   }) : super._(
           id: id,
           name: name,
           thumb: thumb,
+          localImagePath: localImagePath,
+          imageContentType: imageContentType,
           createdAt: createdAt,
           updatedAt: updatedAt,
         );
@@ -137,6 +157,8 @@ class _PersonImpl extends Person {
     Object? id = _Undefined,
     String? name,
     Object? thumb = _Undefined,
+    Object? localImagePath = _Undefined,
+    Object? imageContentType = _Undefined,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -144,6 +166,11 @@ class _PersonImpl extends Person {
       id: id is int? ? id : this.id,
       name: name ?? this.name,
       thumb: thumb is String? ? thumb : this.thumb,
+      localImagePath:
+          localImagePath is String? ? localImagePath : this.localImagePath,
+      imageContentType: imageContentType is String?
+          ? imageContentType
+          : this.imageContentType,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -160,6 +187,14 @@ class PersonTable extends _i1.Table {
       'thumb',
       this,
     );
+    localImagePath = _i1.ColumnString(
+      'localImagePath',
+      this,
+    );
+    imageContentType = _i1.ColumnString(
+      'imageContentType',
+      this,
+    );
     createdAt = _i1.ColumnDateTime(
       'createdAt',
       this,
@@ -174,6 +209,10 @@ class PersonTable extends _i1.Table {
 
   late final _i1.ColumnString thumb;
 
+  late final _i1.ColumnString localImagePath;
+
+  late final _i1.ColumnString imageContentType;
+
   late final _i1.ColumnDateTime createdAt;
 
   late final _i1.ColumnDateTime updatedAt;
@@ -183,6 +222,8 @@ class PersonTable extends _i1.Table {
         id,
         name,
         thumb,
+        localImagePath,
+        imageContentType,
         createdAt,
         updatedAt,
       ];

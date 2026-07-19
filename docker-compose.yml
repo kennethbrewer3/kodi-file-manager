@@ -1,0 +1,74 @@
+services:
+  postgres:
+    image: postgres:16.3
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: kodi_file_manager
+      POSTGRES_PASSWORD: kodi_file_manager_docker_pw
+    ports:
+      - '8090:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d kodi_file_manager']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:6.2.6
+    restart: unless-stopped
+    ports:
+      - '8091:6379'
+    command: redis-server --requirepass "kodi_file_manager_redis_pw"
+    profiles:
+      - redis
+
+  server:
+    build:
+      context: ./kodi_file_manager_server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PERSON_IMAGE_DIR: /data/person_images
+      # Cached movie/TV artwork under the media mount (not video files).
+      ARTWORK_IMAGE_DIR: /media/.kfm_artwork
+      DEV_CLEAR_ON_START: ${DEV_CLEAR_ON_START:-false}
+      # TheTVDB API v4 (https://thetvdb.com/api-information)
+      TVDB_API_KEY: ${TVDB_API_KEY:-}
+      TVDB_PIN: ${TVDB_PIN:-}
+      REST_API_KEY: ${REST_API_KEY:-}
+    ports:
+      - '8080:8080'
+      - '8081:8081'
+      - '8082:8082'
+    volumes:
+      # Host media library from MEDIA_PATH in .env (see .env.example).
+      # Inside the container this is always /media — use that as the library root.
+      - ${MEDIA_PATH:-./media}:/media
+      - person_images:/data/person_images
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:8082/health']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  web:
+    build:
+      context: .
+      dockerfile: kodi_file_manager_flutter/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - '3000:80'
+
+volumes:
+  postgres_data:
+  person_images:

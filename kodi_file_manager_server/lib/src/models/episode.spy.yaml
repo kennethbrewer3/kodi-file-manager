@@ -3,13 +3,16 @@ table: episode
 fields:
   tvShowId: int, relation(parent=tv_show, onDelete=Cascade)
   title: String
+  sortTitle: String?
   showTitle: String?
   plot: String?
   outline: String?
   tagline: String?
   mpaa: String?
+  certification: String?
   studio: String?
   genres: List<String>?
+  tags: List<String>?
   season: int
   episodeNumber: int
   displaySeason: int?

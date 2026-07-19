@@ -3,6 +3,8 @@ table: person
 fields:
   name: String
   thumb: String?
+  localImagePath: String?
+  imageContentType: String?
   createdAt: DateTime
   updatedAt: DateTime
 indexes:

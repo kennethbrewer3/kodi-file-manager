@@ -1,0 +1,9 @@
+class: TvdbImportResult
+fields:
+  mediaKind: MediaKind
+  mediaId: int
+  title: String
+  created: bool
+  nfoPath: String
+  episodeCount: int
+  message: String

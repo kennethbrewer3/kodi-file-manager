@@ -1,0 +1,5 @@
+class: ClearDatabaseResult
+fields:
+  message: String
+  totalDeleted: int
+  details: List<String>

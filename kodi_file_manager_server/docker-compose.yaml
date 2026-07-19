@@ -1,4 +1,8 @@
-version: '3.7'
+# Local Postgres/Redis only (for running the Dart server on the host).
+# For the full stack (API + Flutter web + DB), use the root docker-compose.yml:
+#   docker compose up --build
+#
+#   cd .. && docker compose up --build
 
 services:
   postgres:
@@ -8,7 +12,7 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: kodi_file_manager
-      POSTGRES_PASSWORD: "Z0N9Nt1xvoMnKscEQ7HWfIW92NrOzrJz"
+      POSTGRES_PASSWORD: 'Z0N9Nt1xvoMnKscEQ7HWfIW92NrOzrJz'
     volumes:
       - kodi_file_manager_data:/var/lib/postgresql/data
   redis:
@@ -18,5 +22,6 @@ services:
     command: redis-server --requirepass "FNa8MR5mqrBobO9FCvTNh322GmmbMG5g"
     environment:
       - REDIS_REPLICATION_MODE=master
+
 volumes:
   kodi_file_manager_data:

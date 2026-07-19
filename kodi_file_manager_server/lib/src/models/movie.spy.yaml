@@ -2,14 +2,20 @@ class: Movie
 table: movie
 fields:
   title: String
+  sortTitle: String?
   originalTitle: String?
   plot: String?
   outline: String?
   tagline: String?
   mpaa: String?
+  certification: String?
   studio: String?
   genres: List<String>?
   countries: List<String>?
+  tags: List<String>?
+  setName: String?
+  setOverview: String?
+  setTmdbId: String?
   premiered: DateTime?
   year: int?
   status: String?

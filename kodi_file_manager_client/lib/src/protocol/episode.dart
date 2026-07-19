@@ -16,13 +16,16 @@ abstract class Episode implements _i1.SerializableModel {
     this.id,
     required this.tvShowId,
     required this.title,
+    this.sortTitle,
     this.showTitle,
     this.plot,
     this.outline,
     this.tagline,
     this.mpaa,
+    this.certification,
     this.studio,
     this.genres,
+    this.tags,
     required this.season,
     required this.episodeNumber,
     this.displaySeason,
@@ -61,13 +64,16 @@ abstract class Episode implements _i1.SerializableModel {
     int? id,
     required int tvShowId,
     required String title,
+    String? sortTitle,
     String? showTitle,
     String? plot,
     String? outline,
     String? tagline,
     String? mpaa,
+    String? certification,
     String? studio,
     List<String>? genres,
+    List<String>? tags,
     required int season,
     required int episodeNumber,
     int? displaySeason,
@@ -107,13 +113,18 @@ abstract class Episode implements _i1.SerializableModel {
       id: jsonSerialization['id'] as int?,
       tvShowId: jsonSerialization['tvShowId'] as int,
       title: jsonSerialization['title'] as String,
+      sortTitle: jsonSerialization['sortTitle'] as String?,
       showTitle: jsonSerialization['showTitle'] as String?,
       plot: jsonSerialization['plot'] as String?,
       outline: jsonSerialization['outline'] as String?,
       tagline: jsonSerialization['tagline'] as String?,
       mpaa: jsonSerialization['mpaa'] as String?,
+      certification: jsonSerialization['certification'] as String?,
       studio: jsonSerialization['studio'] as String?,
       genres: (jsonSerialization['genres'] as List?)
+          ?.map((e) => e as String)
+          .toList(),
+      tags: (jsonSerialization['tags'] as List?)
           ?.map((e) => e as String)
           .toList(),
       season: jsonSerialization['season'] as int,
@@ -170,6 +181,8 @@ abstract class Episode implements _i1.SerializableModel {
 
   String title;
 
+  String? sortTitle;
+
   String? showTitle;
 
   String? plot;
@@ -180,9 +193,13 @@ abstract class Episode implements _i1.SerializableModel {
 
   String? mpaa;
 
+  String? certification;
+
   String? studio;
 
   List<String>? genres;
+
+  List<String>? tags;
 
   int season;
 
@@ -252,13 +269,16 @@ abstract class Episode implements _i1.SerializableModel {
     int? id,
     int? tvShowId,
     String? title,
+    String? sortTitle,
     String? showTitle,
     String? plot,
     String? outline,
     String? tagline,
     String? mpaa,
+    String? certification,
     String? studio,
     List<String>? genres,
+    List<String>? tags,
     int? season,
     int? episodeNumber,
     int? displaySeason,
@@ -298,13 +318,16 @@ abstract class Episode implements _i1.SerializableModel {
       if (id != null) 'id': id,
       'tvShowId': tvShowId,
       'title': title,
+      if (sortTitle != null) 'sortTitle': sortTitle,
       if (showTitle != null) 'showTitle': showTitle,
       if (plot != null) 'plot': plot,
       if (outline != null) 'outline': outline,
       if (tagline != null) 'tagline': tagline,
       if (mpaa != null) 'mpaa': mpaa,
+      if (certification != null) 'certification': certification,
       if (studio != null) 'studio': studio,
       if (genres != null) 'genres': genres?.toJson(),
+      if (tags != null) 'tags': tags?.toJson(),
       'season': season,
       'episodeNumber': episodeNumber,
       if (displaySeason != null) 'displaySeason': displaySeason,
@@ -353,13 +376,16 @@ class _EpisodeImpl extends Episode {
     int? id,
     required int tvShowId,
     required String title,
+    String? sortTitle,
     String? showTitle,
     String? plot,
     String? outline,
     String? tagline,
     String? mpaa,
+    String? certification,
     String? studio,
     List<String>? genres,
+    List<String>? tags,
     required int season,
     required int episodeNumber,
     int? displaySeason,
@@ -396,13 +422,16 @@ class _EpisodeImpl extends Episode {
           id: id,
           tvShowId: tvShowId,
           title: title,
+          sortTitle: sortTitle,
           showTitle: showTitle,
           plot: plot,
           outline: outline,
           tagline: tagline,
           mpaa: mpaa,
+          certification: certification,
           studio: studio,
           genres: genres,
+          tags: tags,
           season: season,
           episodeNumber: episodeNumber,
           displaySeason: displaySeason,
@@ -442,13 +471,16 @@ class _EpisodeImpl extends Episode {
     Object? id = _Undefined,
     int? tvShowId,
     String? title,
+    Object? sortTitle = _Undefined,
     Object? showTitle = _Undefined,
     Object? plot = _Undefined,
     Object? outline = _Undefined,
     Object? tagline = _Undefined,
     Object? mpaa = _Undefined,
+    Object? certification = _Undefined,
     Object? studio = _Undefined,
     Object? genres = _Undefined,
+    Object? tags = _Undefined,
     int? season,
     int? episodeNumber,
     Object? displaySeason = _Undefined,
@@ -486,15 +518,19 @@ class _EpisodeImpl extends Episode {
       id: id is int? ? id : this.id,
       tvShowId: tvShowId ?? this.tvShowId,
       title: title ?? this.title,
+      sortTitle: sortTitle is String? ? sortTitle : this.sortTitle,
       showTitle: showTitle is String? ? showTitle : this.showTitle,
       plot: plot is String? ? plot : this.plot,
       outline: outline is String? ? outline : this.outline,
       tagline: tagline is String? ? tagline : this.tagline,
       mpaa: mpaa is String? ? mpaa : this.mpaa,
+      certification:
+          certification is String? ? certification : this.certification,
       studio: studio is String? ? studio : this.studio,
       genres: genres is List<String>?
           ? genres
           : this.genres?.map((e0) => e0).toList(),
+      tags: tags is List<String>? ? tags : this.tags?.map((e0) => e0).toList(),
       season: season ?? this.season,
       episodeNumber: episodeNumber ?? this.episodeNumber,
       displaySeason: displaySeason is int? ? displaySeason : this.displaySeason,
